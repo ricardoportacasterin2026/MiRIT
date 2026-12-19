@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" data-keep>
+<meta name="viewport" content="width=device-width,initial-scale=1" data-keep>
+<title data-keep>Mapa de procesos y MIPER</title>
+<meta name="claude:search" content="Aplicación de seguridad laboral con tres tablas: mapa de procesos con actividades, tareas R/NR, personal y planta; MIPER con peligros, riesgos, matriz de calor y controles; y riesgos de fatalidad (RF) con evento top, energía y controles críticos preventivos y mitigadores. Se pegan datos desde Excel, se descargan y funciona sin internet. Estilo señalética de seguridad negro y amarillo." data-keep>
+<link rel="preconnect" href="https://fonts.googleapis.com" data-keep>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" data-keep>
+<style id="css" data-keep>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111316);--ink:light-dark(#15171a,#eef0f2);--mute:light-dark(#5b6168,#a0a7af);--line:light-dark(#e2e4e7,#2b2f35);--panel:light-dark(#f4f5f6,#1a1d21);--card:light-dark(#fff,#16191d);--head:#16181b;--y:#ffd200;--g:#2e9e5b;--a:#e8b400;--o:#ef7d1a;--r:#d7263d;--s:light-dark(#2d3640,#cfd6de)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+header.top{background:var(--head);color:#fff;position:relative}
+header.top::after{content:"";display:block;height:8px;background:repeating-linear-gradient(-45deg,var(--y) 0 14px,var(--head) 14px 28px)}
+.hrow{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;padding-block:22px 0}
+.brand{display:flex;gap:14px;align-items:center}
+.brand svg{flex:none}
+h1{font-size:clamp(30px,4.4vw,46px)}
+.sub{color:#b9bfc6;margin:4px 0 0;font-size:15px}
+.sync{font-size:14px;color:#b9bfc6;display:flex;align-items:center;gap:8px}
+.sync i{width:10px;height:10px;border-radius:50%;background:#7a828b;display:inline-block}
+.sync.ok i{background:var(--g)}.sync.warn i{background:var(--y)}
+nav.tabs{display:flex;gap:4px;margin-top:20px}
+nav.tabs a{color:#cfd4da;text-decoration:none;font:600 20px "Barlow Condensed",sans-serif;padding:12px 20px 10px;border-radius:8px 8px 0 0;display:flex;gap:10px;align-items:center;min-height:48px}
+nav.tabs a[aria-selected=true]{background:var(--y);color:#16181b}
+nav.tabs a span{font:500 13px Barlow,sans-serif;background:rgba(255,255,255,.14);padding:1px 8px;border-radius:20px}
+nav.tabs a[aria-selected=true] span{background:rgba(0,0,0,.14)}
+main{padding-block:28px 64px}
+[hidden]{display:none!important}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.bar h2{font-size:clamp(26px,3vw,34px);margin-right:auto}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--s)}
+.btn.pri{background:var(--y);border-color:var(--y);color:#16181b}
+.btn.dk{background:var(--head);border-color:var(--head);color:#fff}
+.btn.del{color:var(--r);border-color:transparent;background:none;margin-right:auto}
+input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;width:100%}
+textarea{min-height:84px;resize:vertical}
+.search{position:relative;flex:1 1 280px}
+.search input{padding-left:42px}
+.search svg{position:absolute;left:13px;top:13px;color:var(--mute)}
+label{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--mute)}
+.muted{color:var(--mute)}
+.note{font-size:13px;color:var(--mute)}
+
+/* risk chips */
+.lv{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap;color:#16181b}
+.lv b{font-weight:700}
+.l1,.dot.l1{background:var(--g);color:#fff}.l2,.dot.l2{background:var(--a)}.l3,.dot.l3{background:var(--o)}.l4,.dot.l4{background:var(--r);color:#fff}
+.dot.l0{background:#8a929b}
+.mini{min-width:26px;justify-content:center;padding:3px 7px}
+
+/* miper */
+.top2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px;margin-bottom:26px}
+@media(max-width:860px){.top2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:12px;padding:18px}
+.panel h3{font-size:21px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:0 12px;min-height:36px;font:600 14px Barlow,sans-serif}
+.seg button[aria-pressed=true]{background:var(--head);color:#fff}
+.heat{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
+.heat .ax{font-size:13px;color:var(--mute);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2;padding:4px}
+.heat .cell{border:0;border-radius:8px;min-height:70px;display:grid;place-content:center;text-align:center;font:700 28px/1 "Barlow Condensed",sans-serif;color:#16181b;position:relative}
+.heat .cell small{display:block;font:500 12px Barlow,sans-serif;margin-top:4px;opacity:.85}
+.heat .cell.l1,.heat .cell.l4{color:#fff}
+.heat .cell.z{opacity:.35}
+.heat .cell.on{outline:3px solid var(--ink);outline-offset:2px}
+.axis-t{grid-column:2/5;text-align:center;font-size:13px;font-weight:600;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border-radius:10px;padding:14px;border:1px solid var(--line)}
+.kpi b{font:700 clamp(32px,4vw,44px)/1 "Barlow Condensed",sans-serif;display:block}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi.hot b{color:var(--r)}
+.rows{display:grid;gap:8px}
+.prow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.2em;gap:10px;align-items:center;font-size:14px;background:none;border:0;padding:2px 0;text-align:left}
+.prow .stk{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--line)}
+.prow .stk i{display:block;height:100%}
+.prow em{font-style:normal;text-align:right;font-weight:600}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media(max-width:760px){.filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.filters .search{grid-column:1/-1}}
+.active{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center;font-size:14px}
+.active button{border:0;background:var(--head);color:#fff;border-radius:20px;padding:4px 12px;font-size:13px;min-height:32px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font:600 13px Barlow,sans-serif;color:var(--mute);background:var(--panel);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--panel)}
+tbody tr:last-child td{border-bottom:0}
+td .crumb{font-size:12px;color:var(--mute);display:block}
+td .jer{display:inline-block;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-bottom:3px}
+.st{font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.st::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.st.Implementado::before{background:var(--g)}.st.En.curso::before,.st.En-curso::before{background:var(--a)}.st.Pendiente::before{background:var(--r)}
+.late{color:var(--r);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px;font-weight:600}.stack td:empty{display:none}}
+
+/* dialogs */
+dialog{border:0;border-radius:14px;padding:0;width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 32px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,12,14,.55)}
+dialog form,dialog .dbody{padding:22px;display:grid;gap:14px}
+dialog .dh{display:flex;justify-content:space-between;gap:12px;align-items:start;background:var(--head);color:#fff;padding:18px 22px}
+dialog .dh h3{font-size:26px}
+dialog .dh p{margin:4px 0 0;color:#b9bfc6;font-size:14px}
+.x{border:0;background:rgba(255,255,255,.12);color:#fff;width:40px;height:40px;border-radius:8px;flex:none;font-size:22px;line-height:1}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.calc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border-radius:10px;padding:12px 14px;font-size:14px}
+.calc .lv{font-size:15px}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:12px;margin:0}
+legend{font:600 17px "Barlow Condensed",sans-serif;padding:0 6px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:end;padding-top:4px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.facts div{background:var(--panel);border-radius:8px;padding:10px 12px;font-size:14px}
+.facts>div>span:first-child{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.hz{display:grid;gap:8px}
+.hz button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:12px}
+.hz button small{color:var(--mute);font-size:13px}
+.hz .lv{grid-row:1/3;grid-column:2;align-self:center}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--head);color:#fff;padding:12px 18px;border-radius:10px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:20;max-width:calc(100vw - 32px)}
+.toast[hidden]{display:none}
+footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* actividades */
+.hact{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:end}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);min-height:40px;font-size:14px}
+.vm{margin-top:10px;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:8px;background:var(--head);color:#fff;font:600 14px Barlow,sans-serif;min-height:40px;padding:0 14px}
+.vm:hover{background:#2d3640}
+.vm .lv{font-size:12px}
+.vm.z{background:var(--line);color:var(--ink)}
+.rfleg{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--mute);margin:0 0 14px}
+.cc{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;margin-right:6px;min-width:3.6em;text-align:center}
+.cc.p{background:var(--head);color:var(--y)}.cc.m{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+#rt td.rc{font:700 20px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+#rt td.rfn{font-weight:600;width:14%}
+#rt td.rfe{width:18%}#rt td.rfg{width:14%}
+@media(max-width:600px){#rt td.rfn,#rt td.rfe,#rt td.rfg{width:auto}#rt td.rc{padding-inline-start:116px}}
+.ccl{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.ccl li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px;align-items:baseline;font-size:14px}
+.rfb{display:inline-flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;font-weight:700;background:var(--r);color:#fff;border-radius:4px;padding:2px 8px}
+.ccv{display:block;font-size:12px;color:var(--mute);margin-top:3px}
+.ccs{display:grid;gap:6px}
+.ccs label{display:flex;gap:10px;align-items:flex-start;font-weight:500;color:var(--ink);font-size:14px;min-height:32px}
+.ccs input{width:20px;height:20px;min-height:0;flex:none;margin-top:1px}
+.prop.ok{border-left-color:var(--g);background:light-dark(#e6f4ec,#13261b)}
+.prop{background:light-dark(#fff3b0,#2a2610);border-left:4px solid var(--y);padding:10px 14px;border-radius:6px;font-size:14px;margin:0 0 18px}
+#tt td.num{font:700 22px/1 "Barlow Condensed",sans-serif;width:3em}
+#tt td.act{width:24%}
+#tt td.per{width:17%}
+#tt td.pl{width:10%;font-weight:600}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.tk{width:100%;display:grid;grid-template-columns:4.2em minmax(0,1fr) auto auto;gap:8px;align-items:baseline;text-align:left;border:0;background:none;border-radius:6px;padding:5px 6px;min-height:32px;font-size:14px}
+.tk:hover{background:light-dark(#fff3b0,#2a2610)}
+.tk .cd{font-weight:700;color:var(--mute);font-size:13px}
+.rn{font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;background:var(--line)}
+.rn.NR{background:var(--head);color:var(--y)}
+.tk .lv{align-self:center}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:14px}
+#p-prev{background:var(--panel);border-radius:10px;padding:12px 14px;font-size:14px}
+#p-prev ul{margin:6px 0 0;padding-left:20px}
+.cols-hint{display:flex;flex-wrap:wrap;gap:6px}
+.cols-hint span{font-size:13px;font-weight:600;background:var(--head);color:#fff;border-radius:4px;padding:2px 8px}
+@media(max-width:600px){#tt td.num,#tt td.act,#tt td.per,#tt td.pl{width:auto}#tt td.num{font-size:20px;padding-inline-start:116px}.stack td.tc{padding-inline-start:12px}.stack td.tc::before{float:none;display:block;margin:0 0 4px;width:auto}.tk{grid-template-columns:3.8em minmax(0,1fr) auto auto}}
+</style>
+<script data-keep>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="shell">
+<header class="top">
+ <div class="wrap">
+  <div class="hrow">
+   <div class="brand">
+    <svg width="54" height="48" viewBox="0 0 54 48" aria-hidden="true"><path d="M27 2 52 46H2Z" fill="#ffd200" stroke="#16181b" stroke-width="2" stroke-linejoin="round"/><path d="M27 6.5 47.6 43H6.4Z" fill="none" stroke="#16181b" stroke-width="2.5" stroke-linejoin="round"/><rect x="24.5" y="16" width="5" height="15" rx="2" fill="#16181b"/><circle cx="27" cy="37" r="3" fill="#16181b"/></svg>
+    <div>
+     <h1>Mapa de procesos y MIPER</h1>
+     <p class="sub">Actividades, tareas y personal asociado, con su identificación de peligros y evaluación de riesgos</p>
+    </div>
+   </div>
+   <div class="hact"><div class="sync" id="sync"><i></i><span>Conectando…</span></div><button class="btn ghost" id="b-off" type="button">Descargar versión sin internet</button></div>
+  </div>
+  <nav class="tabs" role="tablist">
+   <a href="#mapa" id="tab-mapa" role="tab" aria-selected="true">Mapa de procesos <span id="n-tareas">0</span></a>
+   <a href="#miper" id="tab-miper" role="tab" aria-selected="false">MIPER <span id="n-miper">0</span></a>
+   <a href="#rf" id="tab-rf" role="tab" aria-selected="false">Riesgos de fatalidad <span>31</span></a>
+  </nav>
+ </div>
+</header>
+
+<main class="wrap">
+ <section id="v-mapa" role="tabpanel">
+  <div class="bar">
+   <h2>Actividades y tareas</h2>
+   <button class="btn" id="b-mcopy" type="button">Copiar tabla</button>
+   <button class="btn" id="b-mdl" type="button">Descargar Excel</button>
+   <button class="btn dk" id="b-paste" type="button">Pegar desde Excel</button>
+   <button class="btn pri" id="b-nact" type="button">+ Nueva actividad</button>
+  </div>
+  <div class="filters">
+   <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Buscar actividad, tarea, código o cargo…" aria-label="Buscar actividades y tareas" autocomplete="off"></div>
+   <select id="fpl" aria-label="Planta"></select>
+   <select id="fper" aria-label="Personal asociado"></select>
+   <select id="ftp" aria-label="Tipo de tarea"><option value="">Rutinarias y no rutinarias</option><option value="R">R · Rutinarias</option><option value="NR">NR · No rutinarias</option></select>
+  </div>
+  <p class="note" id="ex-count"></p>
+  <div class="tw"><table class="stack" id="tt"><thead><tr><th>N°</th><th>Actividad</th><th>Tareas</th><th>Personal asociado</th><th>Planta</th></tr></thead><tbody id="ttb"></tbody></table></div>
+  <p class="note">Toque «Ver en MIPER» para abrir los peligros de la actividad. Toque una tarea para ver o evaluar sus peligros, o el resto de la fila para editar la actividad.</p>
+ </section>
+
+ <section id="v-miper" role="tabpanel" hidden>
+  <div class="bar">
+   <h2>Matriz de identificación de peligros y evaluación de riesgos</h2>
+   <button class="btn" id="b-csv" type="button">Descargar Excel</button>
+   <button class="btn" id="b-copy" type="button">Copiar tabla</button>
+   <button class="btn pri" id="b-nrow" type="button">+ Nuevo peligro</button>
+  </div>
+  <p class="prop ok"><strong>MIPER validada</strong> por el experto en prevención de riesgos · 19-12-2026. Toque un registro para editarlo.</p>
+  <div class="top2">
+   <div class="panel">
+    <h3>Matriz de riesgo <span class="seg" id="seg"><button type="button" data-m="i" aria-pressed="true">Inicial</button><button type="button" data-m="r" aria-pressed="false">Residual</button></span></h3>
+    <div class="heat" id="heat"></div>
+    <div class="legend"><span class="lv l1">1–2 Tolerable</span><span class="lv l2">4 Moderado</span><span class="lv l3">8 Importante</span><span class="lv l4">16 Intolerable</span></div>
+    <p class="note">Magnitud del riesgo = Probabilidad (1, 2, 4) × Consecuencia (1, 2, 4). Toque una celda para filtrar la tabla.</p>
+   </div>
+   <div>
+    <div class="kpis" id="kpis"></div>
+    <div class="panel"><h3>Riesgo inicial por actividad</h3><div class="rows" id="byproc"></div></div>
+   </div>
+  </div>
+  <div class="filters">
+   <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="mq" type="search" placeholder="Buscar peligro, riesgo, tarea, responsable…" aria-label="Buscar en MIPER" autocomplete="off"></div>
+   <select id="mact" aria-label="Filtrar por actividad"></select>
+   <select id="mproc" aria-label="Filtrar por planta" hidden></select>
+   <select id="mlv" aria-label="Filtrar por nivel de riesgo"><option value="">Todos los niveles</option><option value="4">Intolerable</option><option value="3">Importante</option><option value="2">Moderado</option><option value="1">Tolerable</option></select>
+   <select id="mest" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option>Pendiente</option><option>En curso</option><option>Implementado</option></select>
+  </div>
+  <div class="active" id="active"></div>
+  <div class="tw"><table class="stack" id="mt"><thead><tr><th>N° / actividad / tarea</th><th>Peligro y riesgo</th><th>Riesgo inicial</th><th>Medidas de control</th><th>Residual</th><th>Responsable y plazo</th><th>Estado</th></tr></thead><tbody id="mtb"></tbody></table></div>
+  <p class="note" id="mcount"></p>
+ </section>
+ <section id="v-rf" role="tabpanel" hidden>
+  <div class="bar">
+   <h2>Riesgos de fatalidad: evento top, energía y controles críticos</h2>
+   <button class="btn" id="b-rcopy" type="button">Copiar tabla</button>
+   <button class="btn" id="b-rdl" type="button">Descargar Excel</button>
+  </div>
+  <p class="rfleg"><span><b class="cc p">CCP</b> control crítico preventivo</span><span><b class="cc m">CCM</b> control crítico mitigador</span><span>31 riesgos · 158 controles críticos</span></p>
+  <div class="filters">
+   <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="rq" type="search" placeholder="Buscar RF, evento top, energía o control…" aria-label="Buscar riesgos de fatalidad" autocomplete="off"></div>
+   <select id="rtp" aria-label="Tipo de control"><option value="">CCP y CCM</option><option value="CCP">Solo CCP · preventivos</option><option value="CCM">Solo CCM · mitigadores</option></select>
+   <select id="rpres" aria-label="Presencia en la MIPER"><option value="">Todos los riesgos</option><option value="1">Presentes en la MIPER</option></select>
+  </div>
+  <p class="note" id="rcount"></p>
+  <div class="tw"><table class="stack" id="rt"><thead><tr><th>RF</th><th>Riesgo de fatalidad</th><th>Evento top</th><th>Energía</th><th>Controles críticos</th><th>MIPER</th></tr></thead><tbody id="rtb"></tbody></table></div>
+  <p class="note">Fuente: Línea Base RF v2 (05-10-2026), estándares SIGO-ECC-003 vigentes · Guía de consulta del reverso de la Reunión de Inicio de Turno (RIT). Por cada riesgo de una actividad, anote el RF, su evento top y su energía, y los códigos de los controles críticos verificados, por ejemplo RF02-CCM1.</p>
+ </section>
+</main>
+<footer><div class="wrap">Evaluación P × C con niveles Tolerable, Moderado, Importante e Intolerable. R = rutinaria, NR = no rutinaria.</div></footer>
+
+<dialog id="dform"><div class="dh"><div><p>MIPER</p><h3 id="df-title">Nuevo peligro</h3></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+<form id="fm">
+ <fieldset><legend>Tarea</legend>
+  <div class="g3">
+   <label>Planta<select id="f-proc" required></select></label>
+   <label>Actividad<select id="f-act" required></select></label>
+   <label>Tarea<select id="f-task" required></select></label>
+  </div>
+ </fieldset>
+ <fieldset><legend>Identificación</legend>
+  <div class="g2">
+   <label>Peligro (fuente o situación)<input id="f-pel" list="dl-pel" required placeholder="Ej.: Carga suspendida"></label>
+   <label>Riesgo (incidente potencial)<input id="f-rie" list="dl-rie" required placeholder="Ej.: Golpeado por"></label>
+  </div>
+ </fieldset>
+ <fieldset><legend>Riesgo de fatalidad asociado</legend>
+  <label>RF<select id="f-rf"></select></label>
+  <div id="f-rfi" class="note"></div>
+  <div id="f-cc" class="ccs"></div>
+ </fieldset>
+ <fieldset><legend>Evaluación inicial</legend>
+  <div class="g2">
+   <label>Probabilidad<select id="f-p"><option value="1">1 · Baja</option><option value="2">2 · Media</option><option value="4">4 · Alta</option></select></label>
+   <label>Consecuencia<select id="f-c"><option value="1">1 · Ligeramente dañino</option><option value="2">2 · Dañino</option><option value="4">4 · Extremadamente dañino</option></select></label>
+  </div>
+  <div class="calc" id="f-calc"></div>
+ </fieldset>
+ <fieldset><legend>Medidas de control</legend>
+  <label>Nivel en la jerarquía de controles<select id="f-jer"><option>Eliminación</option><option>Sustitución</option><option>Ingeniería</option><option>Administrativo</option><option>EPP</option></select></label>
+  <label>Medidas<textarea id="f-med" placeholder="Describa las medidas existentes o propuestas"></textarea></label>
+  <div class="g2">
+   <label>Probabilidad residual<select id="f-pr"><option value="1">1 · Baja</option><option value="2">2 · Media</option><option value="4">4 · Alta</option></select></label>
+   <label>Consecuencia residual<select id="f-cr"><option value="1">1 · Ligeramente dañino</option><option value="2">2 · Dañino</option><option value="4">4 · Extremadamente dañino</option></select></label>
+  </div>
+  <div class="calc" id="f-calcr"></div>
+  <div class="g3">
+   <label>Responsable<input id="f-resp" list="dl-resp"></label>
+   <label>Plazo<input id="f-plazo" type="date"></label>
+   <label>Estado<select id="f-est"><option>Pendiente</option><option>En curso</option><option>Implementado</option></select></label>
+  </div>
+ </fieldset>
+ <div class="acts"><button class="btn del" type="button" id="f-del">Eliminar</button><button class="btn" type="button" data-close>Cancelar</button><button class="btn dk" type="submit">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dact"><div class="dh"><div><p>Mapa de procesos</p><h3 id="da-title">Nueva actividad</h3></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+<form id="fa">
+ <div class="g3">
+  <label>N°<input id="a-num" required inputmode="numeric"></label>
+  <label>Planta<input id="a-pl" list="dl-pl" required placeholder="Ej.: Convencional"></label>
+ </div>
+ <label>Actividad<textarea id="a-nom" required style="min-height:60px"></textarea></label>
+ <label>Personal asociado (uno por línea)<textarea id="a-pers" placeholder="Mecánico&#10;Soldador"></textarea></label>
+ <label>Tareas (una por línea: código | tarea | R o NR)<textarea id="a-tk" class="mono" style="min-height:200px" placeholder="32.1.1 | Bloqueo del equipo | R"></textarea></label>
+ <div class="acts"><button class="btn del" type="button" id="a-del">Eliminar actividad</button><button class="btn" type="button" data-close>Cancelar</button><button class="btn dk" type="submit">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dpaste"><div class="dh"><div><p>Mapa de procesos</p><h3>Pegar desde Excel</h3></div><button class="x" type="button" data-close aria-label="Cerrar">×</button></div>
+<form id="fp">
+ <p style="margin:0">Seleccione en Excel las filas de su tabla, cópielas y péguelas aquí. Columnas, en este orden:</p>
+ <div class="cols-hint"><span>N°</span><span>Actividad</span><span>Código</span><span>Tarea</span><span>R / NR</span><span>Personal asociado</span><span>Planta</span></div>
+ <p class="note" style="margin:0">Las celdas combinadas se completan solas: basta que el N°, la actividad, el personal y la planta aparezcan en la primera fila de cada actividad.</p>
+ <label>Datos copiados<textarea id="p-txt" class="mono" style="min-height:180px" placeholder="Pegue aquí (Ctrl + V)"></textarea></label>
+ <div id="p-prev">Aún no hay datos pegados.</div>
+ <label>Al importar<select id="p-mode"><option value="add">Agregar y actualizar actividades con el mismo N°</option><option value="rep">Reemplazar todas las actividades</option></select></label>
+ <div class="acts"><button class="btn" type="button" data-close>Cancelar</button><button class="btn pri" type="submit" id="p-go" disabled>Importar</button></div>
+</form></dialog>
+
+<datalist id="dl-pel"></datalist><datalist id="dl-rie"></datalist><datalist id="dl-resp"></datalist><datalist id="dl-pl"></datalist>
+<div class="toast" id="toast" role="status" hidden></div>
+</div>
+
+<script type="application/json" id="data">{"upd":"2026-12-19","procesos":[{"id":"P1","n":"Convencional","t":"O","d":"","a":[
+{"id":"A32","num":"32","n":"Pauta Mantención (Cambio de trunnion alimentación molinos de bolas) Planta Concentradora","pers":["Mecánico","Soldador","Horquillero","Andamiero","Rigger","Operador Puente grúa","Supervisor de mantenimiento"],"k":[{"id":"T32.1.1","c":"32.1.1","n":"Bloqueo del equipo","tipo":"R"},{"id":"T32.1.2","c":"32.1.2","n":"Traslado de herramientas en mochila o morral.","tipo":"R"},{"id":"T32.1.3","c":"32.1.3","n":"Desmontaje escotilla de inspección (molino de bolas).","tipo":"R"},{"id":"T32.1.4","c":"32.1.4","n":"Retiro de chute de alimentación, base estructural y ductería - corte de…","tipo":"R"},{"id":"T32.1.5","c":"32.1.5","n":"Retiro de flange y sello de pulpa gastado (molinos de bolas)","tipo":"R"},{"id":"T32.1.6","c":"32.1.6","n":"Posicionamiento de puntos de anclaje para retiro de trunnion de…","tipo":"R"},{"id":"T32.1.7","c":"32.1.7","n":"Retiro de trunnion de alimentación molinos de bolas","tipo":"R"},{"id":"T32.1.8","c":"32.1.8","n":"Limpieza de molino “sector interior alimentación” (aplicar grata)","tipo":"R"},{"id":"T32.1.9","c":"32.1.9","n":"Instalación de trunnion (nuevo) en molino de bolas","tipo":"R"},{"id":"T32.1.10","c":"32.1.10","n":"Instalación de chute de alimentación, base estructural y ductería (boquilla…","tipo":"R"},{"id":"T32.1.11","c":"32.1.11","n":"Instalación de nuevo sello de pulpa","tipo":"R"},{"id":"T32.1.12","c":"32.1.12","n":"Instalación de flange sello de pulpa","tipo":"R"},{"id":"T32.1.13","c":"32.1.13","n":"Montaje de escotilla inspección molino de bolas","tipo":"R"},{"id":"T32.1.14","c":"32.1.14","n":"Limpieza del área y retiro de residuos","tipo":"R"},{"id":"T32.1.15","c":"32.1.15","n":"Desbloqueo de equipo. Retiro del área con herramientas en mochila o morral.","tipo":"R"}]},
+{"id":"A33","num":"33","n":"Cambio de Aceite Sistema de Lubricación molino de barras y bolas","pers":["Mecánico","Soldador","Horquillero","Andamiero","Rigger","Operador Puente grúa","Supervisor de mantenimiento"],"k":[{"id":"T33.1.1","c":"33.1.1","n":"Bloqueo del equipo","tipo":"R"},{"id":"T33.1.2","c":"33.1.2","n":"Traslado de herramientas en mochila o morral.","tipo":"R"},{"id":"T33.1.3","c":"33.1.3","n":"Retiro de aceite usado contaminado y filtros","tipo":"R"},{"id":"T33.1.4","c":"33.1.4","n":"Relleno de aceite Omala S2 G220 nuevo a estanque de lubricación","tipo":"R"},{"id":"T33.1.5","c":"33.1.5","n":"Retiro de residuos","tipo":"R"},{"id":"T33.1.6","c":"33.1.6","n":"Desbloqueo de equipo. Retiro del área con herramientas en mochila o morral.","tipo":"R"}]},
+{"id":"A34","num":"34","n":"Cambio de bomba de lubricación molino bolas Planta Convencional","pers":["Mecánico","Soldador","Horquillero","Andamiero","Rigger","Operador Puente grúa","Supervisor de mantenimiento"],"k":[{"id":"T34.1.1","c":"34.1.1","n":"Bloqueo del equipo","tipo":"NR"},{"id":"T34.1.2","c":"34.1.2","n":"Traslado de herramientas en mochila o morral.","tipo":"NR"},{"id":"T34.1.3","c":"34.1.3","n":"Desconexión y retiro ducto de alimentación","tipo":"NR"},{"id":"T34.1.4","c":"34.1.4","n":"Desconexión de ducto de descarga","tipo":"NR"},{"id":"T34.1.5","c":"34.1.5","n":"Retiro de equipo (bomba)","tipo":"NR"},{"id":"T34.1.6","c":"34.1.6","n":"Montaje y verificación sentido de flujo","tipo":"NR"},{"id":"T34.1.7","c":"34.1.7","n":"Cambio de motor eléctrico","tipo":"NR"},{"id":"T34.1.8","c":"34.1.8","n":"Cambio de filtros","tipo":"NR"},{"id":"T34.1.9","c":"34.1.9","n":"Desbloqueo de equipo. Retiro del área con herramientas en mochila o morral.","tipo":"NR"}]},
+{"id":"A35","num":"35","n":"Pauta de mantenimiento de correas transportadoras, centrado de cintas, electroimanes y alimentadores planta concentradora","pers":["Mecánico","Soldador","Horquillero","Andamiero","Rigger","Operador Puente grúa","Supervisor de mantenimiento"],"k":[{"id":"T35.1.1","c":"35.1.1","n":"Bloqueo del equipo","tipo":"R"},{"id":"T35.1.2","c":"35.1.2","n":"Traslado de herramientas en mochila o morral.","tipo":"R"},{"id":"T35.1.3","c":"35.1.3","n":"Instalar iluminación, red de incendio y conexión eléctrica","tipo":"R"},{"id":"T35.1.4","c":"35.1.4","n":"Destensado de correa","tipo":"R"},{"id":"T35.1.5","c":"35.1.5","n":"Desmontaje de protecciones, guarderas, junner, planchas, camas de…","tipo":"R"},{"id":"T35.1.6","c":"35.1.6","n":"Cambio de laterales","tipo":"R"},{"id":"T35.1.7","c":"35.1.7","n":"Cambio de cajones centradores","tipo":"R"},{"id":"T35.1.8","c":"35.1.8","n":"Cambio de rodamientos","tipo":"R"},{"id":"T35.1.9","c":"35.1.9","n":"Regulación o cambio de planchas y gualderas","tipo":"R"},{"id":"T35.1.10","c":"35.1.10","n":"Revisión y/o cambios de correas de trasmisión","tipo":"R"},{"id":"T35.1.11","c":"35.1.11","n":"Cambio de polines de carga, impacto, retorno","tipo":"R"},{"id":"T35.1.12","c":"35.1.12","n":"Revisión y/o cambio de raspadores","tipo":"R"},{"id":"T35.1.13","c":"35.1.13","n":"Centrado correas transportadoras","tipo":"R"},{"id":"T35.1.14","c":"35.1.14","n":"Cambio de camas de impacto","tipo":"R"},{"id":"T35.1.15","c":"35.1.15","n":"Cambio de pulley deflectores, motriz y cola en correas transportadoras","tipo":"R"},{"id":"T35.1.16","c":"35.1.16","n":"Cambio de pulley de contrapeso","tipo":"R"},{"id":"T35.1.17","c":"35.1.17","n":"Desbloqueo de equipo. Retiro del área con herramientas en mochila o morral.","tipo":"R"}]}]}],"miper":[
+{"id":"M1","t":"T32.1.1","pel":"Energías peligrosas (eléctrica, mecánica, hidráulica)","rie":"Atrapamiento por puesta en marcha inesperada","p":2,"c":4,"jer":"Administrativo","med":"Procedimiento de aislamiento y bloqueo, candado personal y tarjeta de cada trabajador, prueba de energía cero.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF04","cc":[]},
+{"id":"M2","t":"T32.1.2","pel":"Tránsito con herramientas por pasarelas y escaleras","rie":"Caída al mismo o distinto nivel","p":2,"c":2,"jer":"Administrativo","med":"Herramientas en mochila o morral, tres puntos de apoyo en escaleras, vías despejadas.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M3","t":"T32.1.3","pel":"Pernos y tapa pesada de escotilla","rie":"Atrapamiento de manos / golpeado por tapa","p":2,"c":2,"jer":"Ingeniería","med":"Llave de impacto, tecle para soporte de la tapa, posición fuera de la línea de fuego.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M4","t":"T32.1.4","pel":"Trabajo en caliente (corte oxigás)","rie":"Quemaduras / incendio","p":2,"c":4,"jer":"Administrativo","med":"Permiso de trabajo en caliente, vigía de fuego con extintor, retiro de combustibles, válvulas antirretroceso y EPP de soldador.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF06","cc":[]},
+{"id":"M5","t":"T32.1.4","pel":"Carga suspendida (izaje con puente grúa)","rie":"Golpeado o aplastado por carga suspendida","p":2,"c":4,"jer":"Administrativo","med":"Plan de izaje, rigger y operador de puente grúa acreditados, elementos de izaje certificados, área segregada y nadie bajo la carga.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF03","cc":[]},
+{"id":"M6","t":"T32.1.5","pel":"Carga suspendida (izaje con puente grúa)","rie":"Golpeado o aplastado por carga suspendida","p":2,"c":4,"jer":"Administrativo","med":"Plan de izaje, rigger y operador de puente grúa acreditados, elementos de izaje certificados, área segregada y nadie bajo la carga.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF03","cc":[]},
+{"id":"M7","t":"T32.1.5","pel":"Derrame de aceite o pulpa en piso","rie":"Caída al mismo nivel","p":2,"c":1,"jer":"Administrativo","med":"Bandejas antiderrame, kit de contención, limpieza inmediata y calzado antideslizante.","pr":1,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M8","t":"T32.1.6","pel":"Trabajo en altura física (sobre 1,8 m)","rie":"Caída a distinto nivel","p":2,"c":4,"jer":"Ingeniería","med":"Andamio certificado con tarjeta verde, arnés de doble cola anclado a punto certificado, permiso de trabajo en altura.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF02","cc":[]},
+{"id":"M9","t":"T32.1.7","pel":"Izaje de pieza de gran peso (trunnion)","rie":"Aplastamiento por caída de carga suspendida","p":4,"c":4,"jer":"Administrativo","med":"Plan de izaje crítico firmado, puente grúa y aparejos certificados, rigger dedicado, radio de exclusión, uso de vientos y nadie bajo la carga.","pr":2,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF03","cc":[]},
+{"id":"M10","t":"T32.1.7","pel":"Trabajo en altura física (sobre 1,8 m)","rie":"Caída a distinto nivel","p":2,"c":4,"jer":"Ingeniería","med":"Andamio certificado con tarjeta verde, arnés de doble cola anclado a punto certificado, permiso de trabajo en altura.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF02","cc":[]},
+{"id":"M11","t":"T32.1.8","pel":"Espacio confinado (interior del molino)","rie":"Asfixia / atrapamiento en espacio confinado","p":2,"c":4,"jer":"Administrativo","med":"Permiso de ingreso a espacio confinado, medición de gases, ventilación, vigía permanente y plan de rescate.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF11","cc":[]},
+{"id":"M12","t":"T32.1.8","pel":"Herramienta rotatoria (grata)","rie":"Proyección de partículas a ojos y cara","p":4,"c":2,"jer":"EPP","med":"Guarda en la herramienta, careta facial sobre lentes, protector auditivo.","pr":2,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M13","t":"T32.1.9","pel":"Izaje de pieza de gran peso (trunnion)","rie":"Aplastamiento por caída de carga suspendida","p":4,"c":4,"jer":"Administrativo","med":"Plan de izaje crítico firmado, puente grúa y aparejos certificados, rigger dedicado, radio de exclusión, uso de vientos y nadie bajo la carga.","pr":2,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF03","cc":[]},
+{"id":"M14","t":"T32.1.9","pel":"Trabajo en altura física (sobre 1,8 m)","rie":"Caída a distinto nivel","p":2,"c":4,"jer":"Ingeniería","med":"Andamio certificado con tarjeta verde, arnés de doble cola anclado a punto certificado, permiso de trabajo en altura.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF02","cc":[]},
+{"id":"M15","t":"T32.1.10","pel":"Carga suspendida (izaje con puente grúa)","rie":"Golpeado o aplastado por carga suspendida","p":2,"c":4,"jer":"Administrativo","med":"Plan de izaje, rigger y operador de puente grúa acreditados, elementos de izaje certificados, área segregada y nadie bajo la carga.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF03","cc":[]},
+{"id":"M16","t":"T32.1.10","pel":"Trabajo en caliente (corte oxigás)","rie":"Quemaduras / incendio","p":2,"c":4,"jer":"Administrativo","med":"Permiso de trabajo en caliente, vigía de fuego con extintor, retiro de combustibles, válvulas antirretroceso y EPP de soldador.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF06","cc":[]},
+{"id":"M17","t":"T32.1.11","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M18","t":"T32.1.12","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M19","t":"T32.1.13","pel":"Pernos y tapa pesada de escotilla","rie":"Atrapamiento de manos / golpeado por tapa","p":2,"c":2,"jer":"Ingeniería","med":"Llave de impacto, tecle para soporte de la tapa, posición fuera de la línea de fuego.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M20","t":"T32.1.14","pel":"Manejo manual de carga","rie":"Sobreesfuerzo (TMERT)","p":2,"c":2,"jer":"Administrativo","med":"Uso de ayudas mecánicas, levantamiento entre dos personas sobre 25 kg, técnica de levantamiento.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M21","t":"T32.1.14","pel":"Derrame de aceite o pulpa en piso","rie":"Caída al mismo nivel","p":2,"c":1,"jer":"Administrativo","med":"Bandejas antiderrame, kit de contención, limpieza inmediata y calzado antideslizante.","pr":1,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M22","t":"T32.1.15","pel":"Puesta en marcha del equipo con personal en el área","rie":"Atrapamiento / golpeado por partes en movimiento","p":2,"c":4,"jer":"Administrativo","med":"Verificar área despejada y protecciones instaladas, retiro de candados solo por su dueño, aviso a operaciones antes de energizar.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF09","cc":[]},
+{"id":"M23","t":"T32.1.15","pel":"Tránsito con herramientas por pasarelas y escaleras","rie":"Caída al mismo o distinto nivel","p":2,"c":2,"jer":"Administrativo","med":"Herramientas en mochila, tres puntos de apoyo en escaleras, orden y aseo.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M24","t":"T33.1.1","pel":"Energías peligrosas (eléctrica, mecánica, hidráulica)","rie":"Atrapamiento por puesta en marcha inesperada","p":2,"c":4,"jer":"Administrativo","med":"Procedimiento de aislamiento y bloqueo, candado personal y tarjeta de cada trabajador, prueba de energía cero.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF04","cc":[]},
+{"id":"M25","t":"T33.1.2","pel":"Tránsito con herramientas por pasarelas y escaleras","rie":"Caída al mismo o distinto nivel","p":2,"c":2,"jer":"Administrativo","med":"Herramientas en mochila o morral, tres puntos de apoyo en escaleras, vías despejadas.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M26","t":"T33.1.3","pel":"Contacto con aceite lubricante","rie":"Dermatitis por contacto / proyección a ojos","p":2,"c":2,"jer":"EPP","med":"Guantes de nitrilo, lentes herméticos, hoja de datos de seguridad disponible.","pr":1,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M27","t":"T33.1.3","pel":"Derrame de aceite o pulpa en piso","rie":"Caída al mismo nivel","p":2,"c":1,"jer":"Administrativo","med":"Bandejas antiderrame, kit de contención, limpieza inmediata y calzado antideslizante.","pr":1,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M28","t":"T33.1.4","pel":"Manejo manual de carga","rie":"Sobreesfuerzo (TMERT)","p":2,"c":2,"jer":"Administrativo","med":"Uso de ayudas mecánicas, levantamiento entre dos personas sobre 25 kg, técnica de levantamiento.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M29","t":"T33.1.4","pel":"Contacto con aceite lubricante","rie":"Dermatitis por contacto / proyección a ojos","p":2,"c":2,"jer":"EPP","med":"Guantes de nitrilo, lentes herméticos, hoja de datos de seguridad disponible.","pr":1,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M30","t":"T33.1.5","pel":"Manejo manual de carga","rie":"Sobreesfuerzo (TMERT)","p":2,"c":2,"jer":"Administrativo","med":"Uso de ayudas mecánicas, levantamiento entre dos personas sobre 25 kg, técnica de levantamiento.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M31","t":"T33.1.5","pel":"Derrame de aceite o pulpa en piso","rie":"Caída al mismo nivel","p":2,"c":1,"jer":"Administrativo","med":"Bandejas antiderrame, kit de contención, limpieza inmediata y calzado antideslizante.","pr":1,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M32","t":"T33.1.6","pel":"Puesta en marcha del equipo con personal en el área","rie":"Atrapamiento / golpeado por partes en movimiento","p":2,"c":4,"jer":"Administrativo","med":"Verificar área despejada y protecciones instaladas, retiro de candados solo por su dueño, aviso a operaciones antes de energizar.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF09","cc":[]},
+{"id":"M33","t":"T33.1.6","pel":"Tránsito con herramientas por pasarelas y escaleras","rie":"Caída al mismo o distinto nivel","p":2,"c":2,"jer":"Administrativo","med":"Herramientas en mochila, tres puntos de apoyo en escaleras, orden y aseo.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M34","t":"T34.1.1","pel":"Energías peligrosas (eléctrica, mecánica, hidráulica)","rie":"Atrapamiento por puesta en marcha inesperada","p":2,"c":4,"jer":"Administrativo","med":"Procedimiento de aislamiento y bloqueo, candado personal y tarjeta de cada trabajador, prueba de energía cero.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF04","cc":[]},
+{"id":"M35","t":"T34.1.2","pel":"Tránsito con herramientas por pasarelas y escaleras","rie":"Caída al mismo o distinto nivel","p":2,"c":2,"jer":"Administrativo","med":"Herramientas en mochila o morral, tres puntos de apoyo en escaleras, vías despejadas.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M36","t":"T34.1.3","pel":"Aceite o fluido residual en ductos","rie":"Proyección de aceite / contacto con fluido","p":2,"c":2,"jer":"Administrativo","med":"Despresurizar y drenar la línea antes de desconectar, bandeja de contención, lentes y guantes de nitrilo.","pr":1,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF04","cc":[]},
+{"id":"M37","t":"T34.1.3","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M38","t":"T34.1.4","pel":"Aceite o fluido residual en ductos","rie":"Proyección de aceite / contacto con fluido","p":2,"c":2,"jer":"Administrativo","med":"Despresurizar y drenar la línea antes de desconectar, bandeja de contención, lentes y guantes de nitrilo.","pr":1,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF04","cc":[]},
+{"id":"M39","t":"T34.1.4","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M40","t":"T34.1.5","pel":"Carga suspendida (izaje con puente grúa)","rie":"Golpeado o aplastado por carga suspendida","p":2,"c":4,"jer":"Administrativo","med":"Plan de izaje, rigger y operador de puente grúa acreditados, elementos de izaje certificados, área segregada y nadie bajo la carga.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF03","cc":[]},
+{"id":"M41","t":"T34.1.5","pel":"Manejo manual de carga","rie":"Sobreesfuerzo (TMERT)","p":2,"c":2,"jer":"Administrativo","med":"Uso de ayudas mecánicas, levantamiento entre dos personas sobre 25 kg, técnica de levantamiento.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M42","t":"T34.1.6","pel":"Partes en movimiento durante la prueba","rie":"Atrapamiento por partes en movimiento","p":2,"c":4,"jer":"Administrativo","med":"Prueba con protecciones instaladas, área segregada y comunicación con operaciones.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF09","cc":[]},
+{"id":"M43","t":"T34.1.7","pel":"Energía eléctrica","rie":"Contacto eléctrico","p":2,"c":4,"jer":"Administrativo","med":"Eléctrico autorizado SEC, bloqueo eléctrico con candado y tarjeta, verificación de ausencia de tensión, herramientas aisladas.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF01","cc":[]},
+{"id":"M44","t":"T34.1.7","pel":"Carga suspendida (izaje con puente grúa)","rie":"Golpeado o aplastado por carga suspendida","p":2,"c":4,"jer":"Administrativo","med":"Plan de izaje, rigger y operador de puente grúa acreditados, elementos de izaje certificados, área segregada y nadie bajo la carga.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF03","cc":[]},
+{"id":"M45","t":"T34.1.8","pel":"Contacto con aceite lubricante","rie":"Dermatitis por contacto / proyección a ojos","p":2,"c":2,"jer":"EPP","med":"Guantes de nitrilo, lentes herméticos, hoja de datos de seguridad disponible.","pr":1,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M46","t":"T34.1.9","pel":"Puesta en marcha del equipo con personal en el área","rie":"Atrapamiento / golpeado por partes en movimiento","p":2,"c":4,"jer":"Administrativo","med":"Verificar área despejada y protecciones instaladas, retiro de candados solo por su dueño, aviso a operaciones antes de energizar.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF09","cc":[]},
+{"id":"M47","t":"T34.1.9","pel":"Tránsito con herramientas por pasarelas y escaleras","rie":"Caída al mismo o distinto nivel","p":2,"c":2,"jer":"Administrativo","med":"Herramientas en mochila, tres puntos de apoyo en escaleras, orden y aseo.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M48","t":"T35.1.1","pel":"Energías peligrosas (eléctrica, mecánica, hidráulica)","rie":"Atrapamiento por puesta en marcha inesperada","p":2,"c":4,"jer":"Administrativo","med":"Procedimiento de aislamiento y bloqueo, candado personal y tarjeta de cada trabajador, prueba de energía cero.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF04","cc":[]},
+{"id":"M49","t":"T35.1.2","pel":"Tránsito con herramientas por pasarelas y escaleras","rie":"Caída al mismo o distinto nivel","p":2,"c":2,"jer":"Administrativo","med":"Herramientas en mochila o morral, tres puntos de apoyo en escaleras, vías despejadas.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M50","t":"T35.1.3","pel":"Energía eléctrica","rie":"Contacto eléctrico","p":2,"c":4,"jer":"Administrativo","med":"Eléctrico autorizado SEC, bloqueo eléctrico con candado y tarjeta, verificación de ausencia de tensión, herramientas aisladas.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF01","cc":[]},
+{"id":"M51","t":"T35.1.3","pel":"Cables y mangueras en el piso","rie":"Caída al mismo nivel","p":2,"c":1,"jer":"Administrativo","med":"Ordenar y señalizar cables y mangueras, vías de tránsito despejadas.","pr":1,"cr":1,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M52","t":"T35.1.4","pel":"Energía acumulada en correa y contrapeso","rie":"Golpeado por liberación de tensión","p":2,"c":4,"jer":"Ingeniería","med":"Bloqueo mecánico del contrapeso, destensado con tecle certificado, nadie en la línea de fuego.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF04","cc":[]},
+{"id":"M53","t":"T35.1.5","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M54","t":"T35.1.5","pel":"Manejo manual de carga","rie":"Sobreesfuerzo (TMERT)","p":2,"c":2,"jer":"Administrativo","med":"Uso de ayudas mecánicas, levantamiento entre dos personas sobre 25 kg, técnica de levantamiento.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M55","t":"T35.1.6","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M56","t":"T35.1.6","pel":"Manejo manual de carga","rie":"Sobreesfuerzo (TMERT)","p":2,"c":2,"jer":"Administrativo","med":"Uso de ayudas mecánicas, levantamiento entre dos personas sobre 25 kg, técnica de levantamiento.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M57","t":"T35.1.7","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M58","t":"T35.1.7","pel":"Manejo manual de carga","rie":"Sobreesfuerzo (TMERT)","p":2,"c":2,"jer":"Administrativo","med":"Uso de ayudas mecánicas, levantamiento entre dos personas sobre 25 kg, técnica de levantamiento.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M59","t":"T35.1.8","pel":"Calentamiento y montaje de rodamientos","rie":"Quemaduras / golpe en manos","p":2,"c":2,"jer":"EPP","med":"Calentador por inducción, guantes térmicos, herramientas de montaje adecuadas.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M60","t":"T35.1.9","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M61","t":"T35.1.9","pel":"Manejo manual de carga","rie":"Sobreesfuerzo (TMERT)","p":2,"c":2,"jer":"Administrativo","med":"Uso de ayudas mecánicas, levantamiento entre dos personas sobre 25 kg, técnica de levantamiento.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M62","t":"T35.1.10","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M63","t":"T35.1.11","pel":"Polines pesados entre correa y estructura","rie":"Atrapamiento de manos / sobreesfuerzo","p":4,"c":2,"jer":"Ingeniería","med":"Levantador de correa, cambio entre dos personas, guantes y equipo bloqueado.","pr":2,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M64","t":"T35.1.12","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M65","t":"T35.1.12","pel":"Manejo manual de carga","rie":"Sobreesfuerzo (TMERT)","p":2,"c":2,"jer":"Administrativo","med":"Uso de ayudas mecánicas, levantamiento entre dos personas sobre 25 kg, técnica de levantamiento.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M66","t":"T35.1.13","pel":"Correa en movimiento durante el centrado","rie":"Atrapamiento por partes en movimiento","p":4,"c":4,"jer":"Ingeniería","med":"Ajustes solo con guardas instaladas y desde fuera de la correa, cordón de parada de emergencia operativo, personal acreditado.","pr":2,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF09","cc":[]},
+{"id":"M67","t":"T35.1.14","pel":"Manipulación de piezas y herramientas manuales","rie":"Atrapamiento o golpe en manos","p":2,"c":2,"jer":"EPP","med":"Uso de herramientas en buen estado, posicionamiento fuera de la línea de fuego, guantes anticorte.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M68","t":"T35.1.14","pel":"Manejo manual de carga","rie":"Sobreesfuerzo (TMERT)","p":2,"c":2,"jer":"Administrativo","med":"Uso de ayudas mecánicas, levantamiento entre dos personas sobre 25 kg, técnica de levantamiento.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]},
+{"id":"M69","t":"T35.1.15","pel":"Carga suspendida (izaje con puente grúa)","rie":"Golpeado o aplastado por carga suspendida","p":2,"c":4,"jer":"Administrativo","med":"Plan de izaje, rigger y operador de puente grúa acreditados, elementos de izaje certificados, área segregada y nadie bajo la carga.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF03","cc":[]},
+{"id":"M70","t":"T35.1.15","pel":"Trabajo en altura física (sobre 1,8 m)","rie":"Caída a distinto nivel","p":2,"c":4,"jer":"Ingeniería","med":"Andamio certificado con tarjeta verde, arnés de doble cola anclado a punto certificado, permiso de trabajo en altura.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF02","cc":[]},
+{"id":"M71","t":"T35.1.16","pel":"Carga suspendida (izaje con puente grúa)","rie":"Golpeado o aplastado por carga suspendida","p":2,"c":4,"jer":"Administrativo","med":"Plan de izaje, rigger y operador de puente grúa acreditados, elementos de izaje certificados, área segregada y nadie bajo la carga.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF03","cc":[]},
+{"id":"M72","t":"T35.1.16","pel":"Trabajo en altura física (sobre 1,8 m)","rie":"Caída a distinto nivel","p":2,"c":4,"jer":"Ingeniería","med":"Andamio certificado con tarjeta verde, arnés de doble cola anclado a punto certificado, permiso de trabajo en altura.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF02","cc":[]},
+{"id":"M73","t":"T35.1.17","pel":"Puesta en marcha del equipo con personal en el área","rie":"Atrapamiento / golpeado por partes en movimiento","p":2,"c":4,"jer":"Administrativo","med":"Verificar área despejada y protecciones instaladas, retiro de candados solo por su dueño, aviso a operaciones antes de energizar.","pr":1,"cr":4,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"RF09","cc":[]},
+{"id":"M74","t":"T35.1.17","pel":"Tránsito con herramientas por pasarelas y escaleras","rie":"Caída al mismo o distinto nivel","p":2,"c":2,"jer":"Administrativo","med":"Herramientas en mochila, tres puntos de apoyo en escaleras, orden y aseo.","pr":1,"cr":2,"resp":"Supervisor de mantenimiento","plazo":"","est":"Pendiente","rf":"","cc":[]}]}</script>
+
+<script id="app">
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEEP=$$('[data-keep]').map(e=>e.outerHTML).join('\n');
+const SHELL=$('#shell').outerHTML;
+const APP=$('#app').textContent;
+let state=JSON.parse($('#data').textContent);
+let art=null,dl=null,dirty=false,readOnly=false,pubT=0;
+const OFF=!window.claude,LS='mapa-miper-datos';
+const ui={rf:'',rq:'',rtp:'',rpres:'',act:'',q:'',pl:'',per:'',tp:'',mq:'',mode:'i',cell:null,task:'',editRow:null,editAct:null};
+const TN={R:'Rutinaria',NR:'No rutinaria'};
+const RF=[{"c":"RF01","n":"Energía eléctrica","ev":"Interacción con energía eléctrica","en":"Eléctrica","k":[["CCP1","Personal acreditado para trabajos eléctricos"],["CCP2","Acceso restringido a equipos e instalaciones eléctricas"],["CCP3","Equipos y herramientas eléctricas verificadas"],["CCP4","Intervención de equipos en condición eléctricamente segura"],["CCM1","Selección y uso de EPP específico para la actividad"],["CCM2","Protecciones eléctricas en sistemas de alta y media tensión"],["CCM3","Capacidad de respuesta ante emergencia"]]},{"c":"RF02","n":"Trabajo en altura","ev":"Pérdida de equilibrio en altura física","en":"Mecánica: potencial gravitatoria + cinética","k":[["CCP1","Plataformas y superficies de trabajo estables e íntegras"],["CCP2","Personal acreditado realiza trabajos en altura"],["CCM1","Uso correcto de sistema personal para detención de caídas (SPDC)"],["CCM2","Puntos de anclaje y líneas de vida"],["CCM3","Capacidad de rescate en suspensión"]]},{"c":"RF03","n":"Maniobras de izaje","ev":"Pérdida de control de maniobras de izaje","en":"Mecánica: potencial gravitatoria + cinética; hidráulica, potencial elástica y eléctricas","k":[["CCP1","Equipos y elementos de izaje conforme a especificaciones técnicas"],["CCP2","Estabilizadores operativos y posicionamiento seguro de equipos de izaje móviles"],["CCP3","Personal acreditado para maniobras de izaje"],["CCP4","Comunicación bidireccional efectiva entre operador y rigger"],["CCP5","Plan de izaje"],["CCM1","Segregación y control de acceso en área de maniobras"],["CCM2","Capacidad de respuesta ante emergencia"]]},{"c":"RF04","n":"Liberación descontrolada de energías","ev":"Pérdida de control de energías (hidráulica, neumática, mecánica, potencial, entre otras)","en":"Hidráulica, neumática, mecánica, potencial, entre otras","k":[["CCP1","Identificación, aislación, bloqueo y verificación de energía cero"],["CCP2","Sistemas y elementos de contención de energía"],["CCP3","Dispositivos de protección y alivio de presión"],["CCM1","Segregación y control de acceso"],["CCM2","Capacidad de respuesta ante emergencia"]]},{"c":"RF05","n":"Caída de rocas en mina rajo","ev":"Pérdida de control de rocas en operaciones mineras a cielo abierto","en":"Mecánica - cinética - gravitatoria","k":[["CCP1","Modelo y monitoreo geotécnico de estabilidad de taludes y bancos"],["CCP2","Saneamiento y limpieza de bermas y taludes"],["CCP3","Control topográfico y drenaje"],["CCM1","Segregación física y contención estructural"],["CCM2","Capacidad de respuesta ante emergencia"]]},{"c":"RF06","n":"Incendio","ev":"Pérdida de control de variables del fuego","en":"Química / calórica","k":[["CCP1","Mapeo de áreas críticas y gestión de materiales combustibles e inflamables"],["CCP2","Control de trabajos en caliente"],["CCP3","Sistemas de protección contra fuentes de ignición"],["CCM1","Sistemas de detección y extinción de incendios"],["CCM2","Capacidad de respuesta ante emergencias"]]},{"c":"RF07","n":"Sustancias peligrosas","ev":"Pérdida de control del manejo de sustancias químicas peligrosas","en":"Química / bioquímica","k":[["CCP1","Diseño, operación y señalización en procesos de manejo y almacenamiento de sustancias químicas peligrosas"],["CCP2","Competencias para manipulación segura de sustancias peligrosas"],["CCP3","Aislación, bloqueo y segregación para sustancias peligrosas"],["CCM1","Sistemas de detección / control de fugas, derrames, incendios y EPP químicos"],["CCM2","Capacidad de respuesta ante emergencia química"]]},{"c":"RF08","n":"Tronaduras y explosivos","ev":"Pérdida de control del proceso de tronadura","en":"Físico-química","k":[["CCP1","Personal acreditado en tronadura y manejo de explosivos"],["CCP2","Tronaduras ejecutadas según diseño aprobado"],["CCP3","Diseño y ejecución de tronadura conforme a condiciones reales"],["CCP4","Aislación física y evacuación segura de la zona de tronadura"],["CCP5","Vehículos acreditados y seguros para transporte y fabricación de explosivos"],["CCM1","Capacidad de respuesta ante emergencia"]]},{"c":"RF09","n":"Partes móviles","ev":"Interacción con partes móviles","en":"Mecánica","k":[["CCP1","Guardas y protecciones en partes móviles"],["CCP2","Aislación, bloqueo y verificación de energía cero"],["CCM1","Sistema de parada de emergencia"],["CCM2","Capacidad de respuesta ante emergencia"]]},{"c":"RF10","n":"Vehículos","ev":"Pérdida de control del vehículo","en":"Cinética","k":[["CCP1","Conductor acreditado y apto física y psicológicamente"],["CCP2","Integridad mecánica y sistemas activos del vehículo"],["CCP3","Sistema integral de asistencia y monitoreo a la conducción"],["CCP4","Infraestructura vial conforme a diseño"],["CCM1","Capacidad de respuesta ante emergencia"]]},{"c":"RF11","n":"Espacios confinados","ev":"Interacción con espacios confinados","en":"Química, térmica, mecánica","k":[["CCP1","Sistema de ingreso controlado y vigilado"],["CCP2","Evaluación y monitoreo de atmósfera"],["CCP3","Identificación y preparación de espacios confinados"],["CCM1","Capacidad de respuesta y rescate ante emergencia en espacios confinados"]]},{"c":"RF12","n":"Metales fundidos","ev":"Interacción de metal fundido con agua y/o personas","en":"Térmica (calórica o calorífica)","k":[["CCP1","Personal capacitado para trabajar con metales fundidos"],["CCP2","Control de acceso a áreas de fundición"],["CCP3","Control operacional del metal fundido (traslado, monitoreo, refrigeración)"],["CCP4","Control de humedad en operaciones con metal fundido"],["CCM1","Protección personal y estructural contra metal fundido (EPP, casetas y contención)"],["CCM2","Capacidad de respuesta y rescate ante emergencia"]]},{"c":"RF13","n":"Caída de objetos","ev":"Pérdida de control de objetos en altura","en":"Mecánica gravitacional","k":[["CCP1","Estructuras y materiales sujetos en altura"],["CCP2","Control de trabajos en la vertical"],["CCM1","Sistemas de contención y segregación"],["CCM2","Capacidad de respuesta ante emergencia"]]},{"c":"RF14","n":"Operación ferroviaria","ev":"Pérdida de control de operación ferroviaria","en":"Cinética","k":[["CCP1","Personal ferroviario acreditado"],["CCP2","Integridad operativa de vías y equipos ferroviarios"],["CCP3","Gestión integral del tráfico ferroviario y protección de cuadrillas"],["CCM1","Capacidad de respuesta ante emergencias ferroviarias"]]},{"c":"RF15","n":"Avalancha y aludes","ev":"Pérdida de estabilidad del manto de nieve","en":"Potencial gravitatoria + cinética","k":[["CCP1","Zonificación de peligro de avalanchas aplicada a toda instalación en superficie"],["CCP2","Sistema de alertas tempranas y estructura organizacional de invierno operativa"],["CCP3","Monitoreo nivo-meteorológico con instrumental operativo y emisión de boletín de riesgos (BDR)"],["CCP4","Ejecución del desencadenamiento preventivo con áreas evacuadas y segregadas"],["CCP5","Sistemas remotos de control de avalanchas (RACS)"],["CCM1","Respuesta a emergencia, búsqueda y rescate de víctimas de avalancha"],["CCM2","Instalaciones con resistencia estructural en zona de peligro de avalancha"]]},{"c":"RF16","n":"Vaciados, chimeneas, piques","ev":"Interacción con puntos de vaciado, chimeneas y piques","en":"Mecánica (potencia + gravitatoria + cinética)","k":[["CCP1","Condiciones seguras de ingreso y operación en piques y chimeneas"],["CCP2","Fortificación y sellado de excavaciones verticales"],["CCM1","Sistemas de protección contra caídas"],["CCM2","Capacidad de respuesta y rescate ante emergencia"]]},{"c":"RF17","n":"Bombeo de agua barro","ev":"Pérdida de control en operaciones con mineral húmedo","en":"Calórica","k":[["CCP1","Caracterización y delimitación de áreas de extracción con riesgo de bombeo de agua-barro"],["CCP2","Extracción en zonas de barro mediante telecomando o sistemas autónomos"],["CCP3","Gestión de secuencia y tasa de extracción conforme a diseño aprobado"],["CCP4","Integridad estructural en puntos de extracción, piques, buzones y chimeneas"]]},{"c":"RF18","n":"Planchoneo","ev":"Pérdida de control de estabilidad de roca subterránea","en":"Potencial gravitatoria + cinética","k":[["CCP1","Estabilización conforme a diseño geotécnico (sostenimiento, fortificación y acuñadura)"],["CCP2","Perforación y tronadura conforme a diseño geotécnico"],["CCM1","Segregación y control de acceso"],["CCM2","Operación remota en zonas críticas"],["CCM3","Capacidad de respuesta ante emergencia"]]},{"c":"RF19","n":"Estallido de rocas","ev":"Estallido de rocas","en":"Mecánica potencial - elástica","k":[["CCP1","Diseño de excavaciones subterráneas"],["CCP2","Sistema monitoreo geomecánico"],["CCP3","Control de procesos de P&T, desarrollo y pre acondicionamiento del macizo rocoso"],["CCP4","Soporte y fortificación instalada conforme a diseño geomecánico"],["CCM1","Segregación y control de acceso autorizado en zona de transición (ZT)"],["CCM2","Capacidad de respuesta ante emergencias por estallido de rocas"]]},{"c":"RF20","n":"Sílice","ev":"Pérdida de control de fuentes de emisión de polvo","en":"Química / bioquímica","k":[["CCP1","Supresión, humectación, colección y confinamiento de fuentes"],["CCP2","Control de emisiones en equipos productivos"],["CCM1","Ventilación subterránea y presurización de cabinas e instalaciones"],["CCM2","Aseo industrial no contaminante (control de dispersión)"],["CCM3","Protección respiratoria efectiva"]]},{"c":"RF21","n":"Arsénico","ev":"Pérdida de control de la exposición a arsénico","en":"Química / bioquímica","k":[["CCP1","Fuentes de arsénico identificadas, segregadas y restringidas"],["CCP2","Sistemas de captura y retención de arsénico operativos"],["CCP3","Aseo no contaminante de material arsenical (control de dispersión)"],["CCM1","Medidas higiénico sanitarias y protección personal"],["CCM2","Monitoreo ocupacional de exposición y salud por arsénico"]]},{"c":"RF22","n":"Falla de estructuras para tránsito","ev":"Pérdida de control de estructuras para tránsito y uso de personas","en":"Dinámica + cinética + potencial gravitatoria (mecánica) - deformación","k":[["CCP1","Diseño estructural y construcción de ETP conforme a normativa técnica vigente"],["CCP2","Inspección visual para identificar condiciones de riesgo a las personas en ETP operativas"],["CCP3","Restitución de funcionalidad segura y conservación de las ETP operativas"],["CCM1","Segregación física y señalización de ETP con vanos abiertos o condiciones de riesgo"],["CCM2","Respuesta ante emergencia"]]},{"c":"RF23","n":"Colapso estructural del macizo","ev":"Pérdida de control estructural del macizo rocoso","en":"Potencial gravitatoria + cinética","k":[["CCP1","Sistema de monitoreo geomecánico y control de la producción"],["CCP2","Estabilización conforme a diseño geotécnico (soporte y fortificación)"],["CCP3","Perforación y tronadura conforme a diseño geotécnico"],["CCM1","Segregación física y contención estructural"],["CCM2","Operación remota de equipos en zonas críticas"],["CCM3","Capacidad de respuesta ante emergencia"]]},{"c":"RF24","n":"Taludes","ev":"Pérdida de control de la estabilidad del talud","en":"Mecánica - cinética gravitatoria","k":[["CCP1","Sistema integral de caracterización, modelamiento y monitoreo geotécnico"],["CCP2","Perforación y tronadura conforme a diseño geotécnico (control de daño)"],["CCP3","Estabilización conforme a diseño geotécnico (saneamiento y fortificación de taludes)"],["CCM1","Pretiles y segregación de áreas"],["CCM2","Capacidad de respuesta ante emergencia"]]},{"c":"RF25","n":"Equipos mineros e industriales","ev":"Pérdida de control de equipos mineros e industriales","en":"Cinética","k":[["CCP1","Conductor acreditado y apto física y psicológicamente"],["CCP2","Sistema integral de asistencia y monitoreo a la conducción"],["CCP3","Integridad de componentes críticos del equipo (mecánicos, hidráulicos y eléctricos)"],["CCP4","Infraestructura vial conforme a diseño (bermas, pretiles, radios, drenaje)"],["CCM1","Cabinas de protección (ROPS y FOPS)"],["CCM2","Capacidad de respuesta ante emergencia"]]},{"c":"RF26","n":"Equipos autónomos","ev":"Pérdida de control de equipos autónomos","en":"Cinética","k":[["CCP1","Sistemas ODS y GPS (navegación segura del equipo autónomo)"],["CCP2","Frenos, dirección, neumáticos y sistemas tecnológicos en condición segura"],["CCP3","Personal acreditado para operar y supervisar equipos autónomos"],["CCP4","Infraestructura vial para equipos autónomos (rutas, tránsito y control de acceso)"],["CCM1","Capacidad de respuesta ante emergencia y parada de emergencia"]]},{"c":"RF27","n":"Atropello","ev":"Interacción de personas con equipos / vehículos","en":"Cinética","k":[["CCP1","Rutas vehiculares y peatonales conforme a diseño (segregación, señalética, iluminación)"],["CCP2","Sistema anti atropello y advertencia de proximidad"],["CCP3","Alta visibilidad en personas, vehículos y equipos"],["CCP4","Comunicación bidireccional efectiva entre personal y conductores"],["CCM1","Capacidad de respuesta ante emergencia"]]},{"c":"RF28","n":"Caving","ev":"Pérdida de control de caving","en":"Mecánica (potencial gravitatoria + cinética y neumática)","k":[["CCP1","Sistema de monitoreo geomecánico y control de la producción"],["CCP2","Fracturamiento del macizo e incorporación de áreas"],["CCP3","Perforación y tronadura conforme a diseño geotécnico"],["CCM1","Segregación y control de acceso"],["CCM2","Capacidad de respuesta ante emergencia"]]},{"c":"RF29","n":"Caída a cuerpos líquidos","ev":"Caída a cuerpos líquidos","en":"Cinética + potencial gravitatoria","k":[["CCP1","Zonas de cuerpos líquidos aisladas y señalizadas"],["CCP2","Personal capacitado para trabajos en cuerpos líquidos"],["CCP3","Infraestructura segura y comunicación operativa en cuerpos líquidos"],["CCM1","Capacidad de respuesta y rescate ante emergencia en cuerpos líquidos"]]},{"c":"RF30","n":"Tiro y arrastre","ev":"Pérdida de control de maniobras de tiro y arrastre","en":"Mecánica","k":[["CCP1","Sistemas de tiro y arrastre íntegros y operativos antes de uso"],["CCP2","Dispositivos de seguridad instalados y operativos en maniobras de arrastre"],["CCP3","Accesorios de arrastre certificados y áreas de maniobra señalizadas"],["CCM1","Barreras físicas instaladas para contener fallas de arrastre"],["CCM2","Respuesta inmediata ante emergencias en maniobras de arrastre"]]},{"c":"RF31","n":"Incendio de equipos mineros e industriales","ev":"Pérdida de control de variables del fuego en equipos mineros e industriales","en":"Calórica","k":[["CCP1","Operador acreditado y apto física/psicológicamente"],["CCP2","Integridad de sistemas eléctricos, hidráulicos, combustible y lubricación"],["CCM1","Sistema de detección y supresión de incendios"],["CCM2","Respuesta inmediata ante incendio en equipo"]]}];
+const RFI=Object.fromEntries(RF.map(r=>[r.c,r]));
+const rfName=c=>RFI[c]?c+' · '+RFI[c].n:'';
+const LVN=['Sin evaluar','Tolerable','Moderado','Importante','Intolerable'];
+const lvl=m=>m<=0?0:m<=2?1:m<=4?2:m<=8?3:4;
+const chip=(p,c,mini)=>{const m=p*c,l=lvl(m);return `<span class="lv l${l}${mini?' mini':''}" title="P${p} × C${c} = ${m} · ${LVN[l]}"><b>${m}</b>${mini?'':' '+LVN[l]}</span>`};
+const fold=s=>[...String(s??'')].map(ch=>ch.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()[0]||ch).join('');
+const hl=(t,q)=>{t=String(t??'');if(!q)return esc(t);const f=fold(t);let out='',i=0,j;while((j=f.indexOf(q,i))>-1){out+=esc(t.slice(i,j))+'<mark>'+esc(t.slice(j,j+q.length))+'</mark>';i=j+q.length}return out+esc(t.slice(i))};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=s=>{if(!s)return '';const [y,m,d]=s.split('-');return `${d}-${m}-${y}`};
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const opt=(v,t,s)=>`<option value="${esc(v)}"${s?' selected':''}>${esc(t)}</option>`;
+const cap=s=>{s=String(s||'').trim();return s&&s===s.toUpperCase()?s[0]+s.slice(1).toLowerCase():s};
+const splitPers=s=>{s=String(s||'');const parts=/[.,;]/.test(s)?s.replace(/\s*\n\s*/g,' ').split(/[,;]+|\.(?=\s|$)/):s.split(/\n+/);
+ return [...new Set(parts.map(x=>x.trim().replace(/\.$/,'')).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)))]};
+const numSort=(a,b)=>(parseFloat(a)||1e9)-(parseFloat(b)||1e9);
+const codeSort=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+
+let IDX={},ACTS=[];
+function index(){IDX={};ACTS=[];for(const p of state.procesos)for(const a of p.a){ACTS.push({p,a});for(const k of a.k)IDX[k.id]={p,a,k}}
+ ACTS.sort((x,y)=>numSort(x.a.num,y.a.num)||x.a.n.localeCompare(y.a.n,'es'))}
+const rowsOf=tid=>state.miper.filter(r=>r.t===tid);
+const maxL=rows=>rows.reduce((m,r)=>Math.max(m,lvl(r.p*r.c)),0);
+const persOf=a=>a?.pers||[];
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,3200)}
+function syncUI(){
+ const s=$('#sync'),sp=s.querySelector('span');
+ s.className='sync '+(art&&!readOnly?'ok':'warn');
+ if(OFF){s.className='sync ok';sp.textContent='Sin internet · cambios guardados en este navegador';$('#b-off').textContent='Guardar copia con mis datos';return}
+ sp.textContent=readOnly?'Solo lectura: los cambios no se guardan':art?(dirty?'Guardando…':'Guardado · actualizado '+fdate(state.upd)):(dirty?'Cambios solo en esta sesión':'Vista sin guardado');
+}
+
+/* ---------- Mapa de procesos ---------- */
+function fillF(){
+ const u=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'es'));
+ const set=(id,lab,vals,key)=>{if(ui[key]&&!vals.includes(ui[key]))vals.unshift(ui[key]);$(id).innerHTML=opt('',lab)+vals.map(v=>opt(v,v,v===ui[key])).join('');$(id).value=ui[key]||''};
+ set('#fpl','Todas las plantas',u(state.procesos.map(p=>p.n)),'pl');
+ set('#fper','Todo el personal',u(ACTS.filter(x=>!ui.pl||x.p.n===ui.pl).flatMap(x=>persOf(x.a))),'per');
+}
+function renderMapa(){
+ fillF();
+ const q=fold(ui.q.trim());let nt=0;
+ const L=ACTS.filter(({p,a})=>(!ui.pl||p.n===ui.pl)&&(!ui.per||persOf(a).includes(ui.per))).map(({p,a})=>{
+  const am=!q||[a.num,a.n,p.n,...persOf(a)].some(s=>fold(s).includes(q));
+  const ks=a.k.filter(k=>(!ui.tp||k.tipo===ui.tp)&&(am||fold(k.c+' '+k.n).includes(q)));
+  return {p,a,ks}}).filter(x=>x.ks.length||(!q&&!ui.tp&&!x.a.k.length));
+ $('#ttb').innerHTML=L.map(({p,a,ks})=>{nt+=ks.length;
+  return `<tr data-a="${esc(a.id)}" tabindex="0" title="Editar actividad"><td class="num">${hl(a.num,q)}</td><td class="act"><strong>${hl(a.n,q)}</strong><span class="crumb">${ks.length<a.k.length?ks.length+' de ':''}${a.k.length} ${a.k.length===1?'tarea':'tareas'}</span>${(()=>{const rs=a.k.flatMap(k=>rowsOf(k.id));return `<button class="vm${rs.length?'':' z'}" type="button" data-vm="${esc(a.id)}">Ver en MIPER ${rs.length?`<span class="lv l${maxL(rs)} mini">${rs.length}</span>`:'· sin peligros'}</button>`})()}</td><td class="tc"><ol class="tl">${ks.map(k=>{const rs=rowsOf(k.id);
+   return `<li><button type="button" class="tk" data-k="${esc(k.id)}" title="${rs.length?'Ver peligros de esta tarea':'Evaluar peligros de esta tarea'}"><span class="cd">${hl(k.c,q)}</span><span>${hl(k.n,q)}</span><span class="rn ${k.tipo==='NR'?'NR':'R'}" title="${TN[k.tipo]||''}">${esc(k.tipo)}</span>${rs.length?`<span class="lv l${maxL(rs)} mini" title="${rs.length} peligros">${rs.length}</span>`:'<span></span>'}</button></li>`}).join('')||'<li class="note">Sin tareas</li>'}</ol></td><td class="per">${persOf(a).map(x=>hl(x,q)).join('<br>')||'—'}</td><td class="pl">${hl(p.n,q)}</td></tr>`}).join('')||`<tr><td colspan="5"><div class="empty">${ACTS.length?'No hay actividades con esos filtros.':'Aún no hay actividades. Use «Pegar desde Excel» para cargar su tabla.'}</div></td></tr>`;
+ const any=ui.q.trim()||ui.pl||ui.per||ui.tp;
+ $('#ex-count').innerHTML=`${L.length} ${L.length===1?'actividad':'actividades'} · ${nt} tareas${any?' · <button class="chip" type="button" id="b-clear">Limpiar filtros</button>':''}`;
+}
+function renderRf(){
+ const q=fold(ui.rq.trim()),all=state.miper.filter(r=>IDX[r.t]);
+ const L=RF.map(r=>{const rs=all.filter(m=>m.rf===r.c);const hit=!q||[r.c,r.n,r.ev,r.en].some(s=>fold(s).includes(q));
+  const ks=r.k.filter(([c,t])=>(!ui.rtp||c.startsWith(ui.rtp))&&(hit||fold(c+' '+t).includes(q)));return {r,rs,ks}})
+  .filter(x=>x.ks.length&&(!ui.rpres||x.rs.length));
+ $('#rtb').innerHTML=L.map(({r,rs,ks})=>`<tr><td class="rc">${hl(r.c,q)}</td><td class="rfn">${hl(r.n,q)}</td><td class="rfe">${hl(r.ev,q)}</td><td class="rfg">${hl(r.en,q)}</td><td class="tc"><ul class="ccl">${ks.map(([c,t])=>`<li><b class="cc ${c.startsWith('CCP')?'p':'m'}">${hl(c,q)}</b><span>${hl(t,q)}</span></li>`).join('')}</ul></td><td>${rs.length?`<button class="vm" type="button" data-vrf="${r.c}">Ver en MIPER <span class="lv l${maxL(rs)} mini">${rs.length}</span></button>`:'<span class="note">Sin peligros asociados</span>'}</td></tr>`).join('')||'<tr><td colspan="6"><div class="empty">Ningún riesgo coincide con la búsqueda.</div></td></tr>';
+ const pres=RF.filter(r=>all.some(m=>m.rf===r.c)).length;
+ $('#rcount').textContent=`${L.length} de 31 riesgos · ${pres} presentes en la MIPER`;
+}
+function rfTSV(){
+ const q=v=>{v=String(v??'');return /["\t\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const L=[['RF','Riesgo de fatalidad','Evento top','Energía','Código','Tipo','Control crítico']];
+ for(const r of RF)r.k.forEach(([c,t],i)=>L.push([r.c,i?'':r.n,i?'':r.ev,i?'':r.en,c,c.startsWith('CCP')?'Preventivo':'Mitigador',t]));
+ return L.map(r=>r.map(q).join('\t')).join('\n');
+}
+function goRf(c){ui.rf=c;ui.act='';ui.task='';$('#mact').value='';ui.cell=null;location.hash='miper';route();renderMiper();scrollTo({top:0})}
+function mapaTSV(){
+ const q=v=>{v=String(v??'');return /["\t\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const L=[['N°','Actividad','Código','Tarea','R/NR','Personal asociado','Planta']];
+ for(const {p,a} of ACTS)a.k.forEach((k,i)=>L.push(i?['','',k.c,k.n,k.tipo,'','']:[a.num,a.n,k.c,k.n,k.tipo,persOf(a).join(', '),p.n]));
+ return L.map(r=>r.map(q).join('\t')).join('\n');
+}
+
+/* ---------- Pegar desde Excel ---------- */
+function parseTSV(t){const rows=[];let row=[],cell='',qt=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(qt){if(ch==='"'){if(t[i+1]==='"'){cell+='"';i++}else qt=false}else cell+=ch}
+  else if(ch==='"'&&cell===''){qt=true}
+  else if(ch==='\t'){row.push(cell);cell=''}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+  else cell+=ch}
+ if(cell||row.length){row.push(cell);rows.push(row)}
+ return rows}
+function parsePaste(t){
+ const out=[];let cur=null;
+ for(const raw of parseTSV(t)){
+  const r=raw.map(x=>x.replace(/\s+/g,' ').trim());
+  const ci=r.findIndex(x=>/^\d+(\.\d+)+$/.test(x));if(ci<0)continue;
+  const ri=r.findIndex((x,i)=>i>ci&&/^(R|NR)$/i.test(x));
+  const pre=r.slice(0,ci).filter(Boolean);
+  const nom=pre.filter(x=>!/^\d+$/.test(x)).sort((a,b)=>b.length-a.length)[0]||'';
+  const num=pre.filter(x=>/^\d+$/.test(x)).pop()||'';
+  const code=r[ci];
+  const txt=r.slice(ci+1,ri<0?ci+2:ri).filter(Boolean).join(' ');
+  const post=(ri<0?raw.slice(ci+2):raw.slice(ri+1)).map(x=>x.trim()).filter(Boolean);
+  if(!cur||nom||(num&&num!==cur.num)){cur={num:num||code.split('.')[0],nom:nom||(num?'':cur?.nom)||'Actividad '+(num||code.split('.')[0]),pers:[],pl:'',k:[]};out.push(cur)}
+  if(post[0]&&!cur.pers.length)cur.pers=splitPers(post[0]);
+  if(post[1]&&!cur.pl)cur.pl=cap(post[1].replace(/\s+/g,' '));
+  cur.k.push({c:code,n:txt,tipo:ri<0?'R':r[ri].toUpperCase()});
+ }
+ let pl='';for(const a of out){if(a.pl)pl=a.pl;else a.pl=pl}
+ for(const a of out)if(!a.pl)a.pl=out.find(x=>x.pl)?.pl||'Sin planta';
+ return out}
+function getProc(n){let p=state.procesos.find(x=>fold(x.n)===fold(n));if(!p){p={id:uid('P'),n,t:'O',d:'',a:[]};state.procesos.push(p)}return p}
+function oldIds(){const m={};for(const p of state.procesos)for(const a of p.a)for(const k of a.k)m[a.num+'|'+k.c]=k.id;return m}
+function importActs(list,replace){
+ const ids=oldIds();
+ if(replace)state.procesos=[];
+ for(const it of list){
+  let found=null;for(const p of state.procesos)for(const a of p.a)if(a.num===it.num)found={p,a};
+  const p=getProc(it.pl);
+  let a=found?.a;
+  if(found&&found.p!==p){found.p.a=found.p.a.filter(x=>x!==a);p.a.push(a)}
+  if(!a){a={id:uid('A'),num:it.num,n:it.nom,pers:[],k:[]};p.a.push(a)}
+  a.n=it.nom||a.n;if(it.pers.length)a.pers=it.pers;
+  a.k=it.k.map(k=>({id:ids[it.num+'|'+k.c]||uid('T'),c:k.c,n:k.n,tipo:k.tipo}));
+ }
+ state.procesos=state.procesos.filter(p=>p.a.length);
+}
+function preview(){
+ const L=parsePaste($('#p-txt').value),n=L.reduce((s,a)=>s+a.k.length,0);
+ $('#p-go').disabled=!L.length;
+ $('#p-prev').innerHTML=L.length?`<strong>Se detectaron ${L.length} ${L.length===1?'actividad':'actividades'} y ${n} tareas.</strong><ul>${L.slice(0,6).map(a=>`<li>${esc(a.num)} · ${esc(a.nom)} — ${a.k.length} tareas, ${a.pers.length} cargos, planta ${esc(a.pl)}</li>`).join('')}${L.length>6?`<li>y ${L.length-6} más…</li>`:''}</ul>`:($('#p-txt').value.trim()?'No se detectaron tareas. Verifique que incluya la columna de código (por ejemplo 32.1.1).':'Aún no hay datos pegados.');
+ return L}
+
+/* ---------- Formulario de actividad ---------- */
+function openAct(id){
+ const x=id?ACTS.find(y=>y.a.id===id):null;ui.editAct=x;
+ $('#a-num').value=x?.a.num||String(Math.max(0,...ACTS.map(y=>parseInt(y.a.num)||0))+1);
+ $('#a-pl').value=x?.p.n||ui.pl||state.procesos[0]?.n||'';
+ $('#a-nom').value=x?.a.n||'';
+ $('#a-pers').value=persOf(x?.a).join('\n');
+ $('#a-tk').value=(x?.a.k||[]).map(k=>`${k.c} | ${k.n} | ${k.tipo}`).join('\n');
+ $('#da-title').textContent=x?'Actividad '+x.a.num:'Nueva actividad';
+ const d=$('#a-del');d.hidden=!x;d.dataset.sure='';d.textContent='Eliminar actividad';
+ $('#dl-pl').innerHTML=state.procesos.map(p=>`<option value="${esc(p.n)}">`).join('');
+ $('#dact').showModal();
+}
+function parseTasks(txt,num){
+ return txt.split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{
+  let c,n,t;
+  if(l.includes('|')){[c,n,t]=l.split('|').map(x=>x.trim());if(!n){n=c;c=''}}
+  else{const m=l.match(/^(\d+(?:\.\d+)+)\s+(.*?)(?:\s+(R|NR))?$/i);if(m){c=m[1];n=m[2];t=m[3]}else n=l}
+  return {c:c||`${num}.1.${i+1}`,n,tipo:/^nr$/i.test(t||'')?'NR':'R'}})}
+
+/* ---------- MIPER ---------- */
+function filtered(noCell){
+ const q=fold(ui.mq||'');const pr=$('#mproc').value,lv=+$('#mlv').value,es=$('#mest').value;
+ return state.miper.filter(r=>{
+  const x=IDX[r.t];if(!x)return false;
+  if(ui.task&&r.t!==ui.task)return false;
+  if(ui.act&&x.a.id!==ui.act)return false;
+  if(ui.rf&&r.rf!==ui.rf)return false;
+  if(pr&&x.p.id!==pr)return false;
+  const m=ui.mode==='r'?r.pr*r.cr:r.p*r.c;
+  if(lv&&lvl(m)!==lv)return false;
+  if(es&&r.est!==es)return false;
+  if(!noCell&&ui.cell){const [cp,cc]=ui.cell;if((ui.mode==='r'?r.pr:r.p)!==cp||(ui.mode==='r'?r.cr:r.c)!==cc)return false}
+  if(q&&![r.pel,r.rie,r.med,r.resp,x.k.n,x.k.c,x.a.n,x.p.n,rfName(r.rf),...(r.cc||[])].some(s=>fold(s).includes(q)))return false;
+  return true});
+}
+function renderMiper(){
+ const all=state.miper.filter(r=>IDX[r.t]);
+ const crit=all.filter(r=>r.p*r.c>=8).length,critR=all.filter(r=>r.pr*r.cr>=8).length;
+ const impl=all.filter(r=>r.est==='Implementado').length;
+ const late=all.filter(r=>r.est!=='Implementado'&&r.plazo&&r.plazo<today()).length;
+ const si=all.reduce((s,r)=>s+r.p*r.c,0),sr=all.reduce((s,r)=>s+r.pr*r.cr,0);
+ const nk=Object.keys(IDX).length,ev=new Set(all.map(r=>r.t)).size;
+ $('#kpis').innerHTML=[
+  ['',all.length,`peligros identificados · ${ev} de ${nk} tareas evaluadas`],
+  ['hot',crit,'riesgos importantes o intolerables · '+critR+' tras controles'],
+  ['',all.length?Math.round(impl/all.length*100)+'%':'—','de las medidas implementadas'+(late?` · <span class="late">${late} vencidas</span>`:'')],
+  ['',si?Math.round((1-sr/si)*100)+'%':'—','reducción de la magnitud de riesgo con controles']
+ ].map(([c,b,s])=>`<div class="kpi ${c}"><b>${b}</b><span>${s}</span></div>`).join('');
+ const base=filtered(true);const P=[4,2,1],C=[1,2,4];
+ const PN={4:'Alta',2:'Media',1:'Baja'},CN={1:'Ligeramente dañino',2:'Dañino',4:'Extremadamente dañino'};
+ let h='';
+ for(const p of P){h+=`<div class="ax">P${p}<br>${PN[p]}</div>`;for(const c of C){const n=base.filter(r=>(ui.mode==='r'?r.pr:r.p)===p&&(ui.mode==='r'?r.cr:r.c)===c).length;const on=ui.cell&&ui.cell[0]===p&&ui.cell[1]===c;
+  h+=`<button type="button" class="cell l${lvl(p*c)}${n?'':' z'}${on?' on':''}" data-pc="${p},${c}" aria-pressed="${!!on}" aria-label="Probabilidad ${p}, consecuencia ${c}: ${n} peligros">${n}<small>MR ${p*c}</small></button>`}}
+ h+=`<div></div>${C.map(c=>`<div class="ax">C${c}<br>${CN[c]}</div>`).join('')}<div></div><div class="axis-t">Consecuencia →</div>`;
+ $('#heat').innerHTML=h;
+ const bp=ACTS.map(({a})=>{const rs=all.filter(r=>IDX[r.t].a===a);return {a,rs,c:[1,2,3,4].map(l=>rs.filter(r=>lvl(r.p*r.c)===l).length)}}).filter(x=>x.rs.length).sort((a,b)=>b.c[3]-a.c[3]||b.c[2]-a.c[2]||b.rs.length-a.rs.length).slice(0,10);
+ const mx=Math.max(1,...bp.map(x=>x.rs.length));
+ $('#byproc').innerHTML=bp.map(x=>`<div class="prow" title="${esc(x.a.n)}"><span>${esc(x.a.num)} · ${esc(x.a.n.length>38?x.a.n.slice(0,36)+'…':x.a.n)}</span><span class="stk" style="width:${x.rs.length/mx*100}%">${[4,3,2,1].map(l=>x.c[l-1]?`<i class="l${l}" style="flex:${x.c[l-1]}"></i>`:'').join('')}</span><em>${x.rs.length}</em></div>`).join('')||'<p class="note">Aún no hay peligros evaluados.</p>';
+ const act=[];
+ if(ui.task&&IDX[ui.task])act.push(`<button type="button" data-clr="task">Tarea ${esc(IDX[ui.task].k.c)}: ${esc(IDX[ui.task].k.n)} ×</button>`);
+ if(ui.rf&&RFI[ui.rf])act.push(`<button type="button" data-clr="rf">${esc(rfName(ui.rf))} ×</button>`);
+ if(ui.cell)act.push(`<button type="button" data-clr="cell">Celda P${ui.cell[0]} × C${ui.cell[1]} ×</button>`);
+ $('#active').innerHTML=act.length?'<span class="muted">Filtros:</span>'+act.join(''):'';
+ const rows=filtered().sort((a,b)=>{const x=IDX[a.t],y=IDX[b.t];return numSort(x.a.num,y.a.num)||codeSort(x.k.c,y.k.c)||(b.p*b.c)-(a.p*a.c)});
+ const q=fold(ui.mq||''),td=today();
+ $('#mtb').innerHTML=rows.map(r=>{const x=IDX[r.t];const lt=r.est!=='Implementado'&&r.plazo&&r.plazo<td;
+  return `<tr data-r="${esc(r.id)}" tabindex="0"><td><span class="crumb">N° ${esc(x.a.num)} · ${hl(x.a.n,q)}</span><strong>${hl(x.k.c,q)}</strong> ${hl(x.k.n,q)}<span class="crumb">${esc(x.k.tipo)} · ${esc(x.p.n)}</span></td><td><strong>${hl(r.pel,q)}</strong><span class="crumb">${hl(r.rie,q)}</span>${r.rf&&RFI[r.rf]?`<span class="rfb" title="Evento top: ${esc(RFI[r.rf].ev)}">${hl(rfName(r.rf),q)}</span>${r.cc?.length?`<span class="ccv">Controles verificados: ${r.cc.map(c=>esc(r.rf+'-'+c)).join(', ')}</span>`:''}`:''}</td><td>${chip(r.p,r.c)}</td><td><span class="jer">${esc(r.jer)}</span><br>${hl(r.med,q)}</td><td>${chip(r.pr,r.cr)}</td><td>${hl(r.resp,q)}<span class="crumb${lt?' late':''}">${fdate(r.plazo)}${lt?' · vencido':''}</span></td><td><span class="st ${esc(r.est.replace(' ','-'))}">${esc(r.est)}</span></td></tr>`}).join('')||`<tr><td colspan="7"><div class="empty">${all.length?'Ningún registro coincide con los filtros.':ui.task?'Esta tarea aún no tiene peligros. Use «+ Nuevo peligro».':'Aún no hay peligros evaluados. Use «+ Nuevo peligro» o toque una tarea en Mapa de procesos.'}</div></td></tr>`;
+ $('#mcount').textContent=all.length?`${rows.length} de ${all.length} registros · ordenados por N° de actividad y código de tarea`:'';
+}
+
+/* ---------- Formulario MIPER ---------- */
+function cascade(pid,aid,tid){
+ const f=$('#f-proc');f.innerHTML=state.procesos.map(p=>opt(p.id,p.n,p.id===pid)).join('');
+ const p=state.procesos.find(x=>x.id===f.value);
+ $('#f-act').innerHTML=(p?.a||[]).slice().sort((x,y)=>numSort(x.num,y.num)).map(a=>opt(a.id,a.num+' · '+a.n,a.id===aid)).join('');
+ const a=p?.a.find(x=>x.id===$('#f-act').value);
+ $('#f-task').innerHTML=(a?.k||[]).map(k=>opt(k.id,k.c+' '+k.n,k.id===tid)).join('');
+}
+function calc(){
+ const p=+$('#f-p').value,c=+$('#f-c').value,pr=+$('#f-pr').value,cr=+$('#f-cr').value;
+ $('#f-calc').innerHTML=`Magnitud del riesgo: P${p} × C${c} = ${chip(p,c)}${p*c>=8?' <span class="late">Requiere control prioritario antes de ejecutar la tarea</span>':''}`;
+ $('#f-calcr').innerHTML=`Riesgo residual: P${pr} × C${cr} = ${chip(pr,cr)}`;
+}
+function lists(){
+ const u=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'es')).map(v=>`<option value="${esc(v)}">`).join('');
+ $('#dl-pel').innerHTML=u(state.miper.map(r=>r.pel));$('#dl-rie').innerHTML=u(state.miper.map(r=>r.rie));
+ $('#dl-resp').innerHTML=u([...state.miper.map(r=>r.resp),...ACTS.flatMap(x=>persOf(x.a))]);
+}
+function rfForm(sel){
+ const r=RFI[$('#f-rf').value];
+ $('#f-rfi').innerHTML=r?`<strong>Evento top:</strong> ${esc(r.ev)} · <strong>Energía:</strong> ${esc(r.en)}<br>Marque los controles críticos verificados:`:'';
+ $('#f-cc').innerHTML=r?r.k.map(([c,t])=>`<label><input type="checkbox" value="${c}"${sel.includes(c)?' checked':''}><span><b class="cc ${c.startsWith('CCP')?'p':'m'}">${c}</b>${esc(t)}</span></label>`).join(''):'';
+}
+function openRow(id,tid){
+ if(!ACTS.length){toast('Primero cargue actividades y tareas en Mapa de procesos.');return}
+ const r=id?state.miper.find(x=>x.id===id):null;ui.editRow=r;
+ const t=r?.t||tid||ui.task||'';const x=IDX[t];
+ cascade(x?.p.id,x?.a.id,t);
+ $('#df-title').textContent=r?'Editar peligro':'Nuevo peligro';
+ const v={pel:'',rie:'',p:2,c:2,jer:'Administrativo',med:'',pr:1,cr:2,resp:'',plazo:'',est:'Pendiente',...(r||{})};
+ for(const k of ['pel','rie','p','c','jer','med','pr','cr','resp','plazo','est'])$('#f-'+k).value=v[k];
+ $('#f-rf').innerHTML=opt('','Sin riesgo de fatalidad')+RF.map(x=>opt(x.c,x.c+' · '+x.n,x.c===v.rf)).join('');$('#f-rf').value=v.rf||'';rfForm(v.cc||[]);
+ $('#f-del').hidden=!r;calc();lists();
+ $('#dform').showModal();
+}
+
+/* ---------- Guardado ---------- */
+function buildDoc(){
+ const json=JSON.stringify(state).replace(/</g,'\\u003c');
+ return '<!DOCTYPE html>\n<html lang="es">\n<head>\n'+KEEP+'\n</head>\n<body>\n'+SHELL+'\n<script type="application/json" id="data">'+json+'<\/script>\n<script id="app">'+APP+'<\/script>\n</body>\n</html>\n';
+}
+async function publish(){
+ if(!art||readOnly)return;
+ state.upd=today();dirty=false;
+ try{await art.publish(buildDoc())}
+ catch(e){const c=e?.code||'';
+  if(c==='conflict'){toast('Otra persona guardó al mismo tiempo; se recarga su versión.');return}
+  if(c==='not_granted'||c==='not_writer'){readOnly=true;dirty=true;toast('Solo lectura: no tiene permiso para guardar.')}
+  else{dirty=true;toast('No se pudo guardar ('+(c||'error')+'). Intente de nuevo.')}
+  syncUI()}
+}
+function commit(msg){
+ dirty=true;index();renderAll();toast(msg);syncUI();
+ if(art&&!readOnly){clearTimeout(pubT);pubT=setTimeout(publish,700)}
+ if(OFF){try{state.upd=today();localStorage.setItem(LS,JSON.stringify(state));dirty=false}catch(e){}syncUI()}
+}
+function renderAll(){
+ renderMapa();
+ const v=$('#mproc').value;$('#mproc').innerHTML=opt('','Todas las plantas')+state.procesos.map(p=>opt(p.id,p.n,p.id===v)).join('');$('#mproc').hidden=state.procesos.length<2;
+ if(ui.act&&!ACTS.some(x=>x.a.id===ui.act))ui.act='';
+ $('#mact').innerHTML=opt('','Todas las actividades')+ACTS.map(({a})=>opt(a.id,a.num+' · '+(a.n.length>48?a.n.slice(0,46)+'…':a.n),a.id===ui.act)).join('');$('#mact').value=ui.act;
+ renderMiper();renderRf();
+ $('#n-tareas').textContent=Object.keys(IDX).length;$('#n-miper').textContent=state.miper.filter(r=>IDX[r.t]).length;
+}
+function mapaCSV(){return mapaTSV().split('\n').map(l=>l.split('\t').map(v=>/^".*"$/s.test(v)?v:/[;"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join(';')).join('\r\n')}
+function saveFile(name,data){
+ if(dl){dl.save({filename:name,data}).then(()=>toast('Archivo descargado: '+name),er=>{if(er?.code!=='declined')toast('No se pudo descargar ('+(er?.code||'error')+').')});return}
+ if(OFF){const u=URL.createObjectURL(new Blob([data],{type:name.endsWith('.html')?'text/html':'text/csv'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Archivo descargado: '+name);return}
+ toast('Las descargas no están disponibles en esta vista.');
+}
+function toCSV(){
+ const H=['Planta','N°','Actividad','Código','Tarea','R/NR','Personal asociado','Peligro','Riesgo','RF','Evento top','Energía','Controles críticos verificados','P','C','MR inicial','Nivel inicial','Jerarquía de control','Medidas de control','P residual','C residual','MR residual','Nivel residual','Responsable','Plazo','Estado'];
+ const q=v=>{v=String(v??'');return /[";\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const L=[H];
+ for(const {p,a} of ACTS)for(const k of a.k){const rs=rowsOf(k.id),b=[p.n,a.num,a.n,k.c,k.n,k.tipo,persOf(a).join(', ')];
+  if(!rs.length)L.push([...b,'','','','','','','','','','','','','','','','','','','']);
+  for(const r of rs)L.push([...b,r.pel,r.rie,rfName(r.rf),RFI[r.rf]?.ev||'',RFI[r.rf]?.en||'',(r.cc||[]).map(c=>r.rf+'-'+c).join(', '),r.p,r.c,r.p*r.c,LVN[lvl(r.p*r.c)],r.jer,r.med,r.pr,r.cr,r.pr*r.cr,LVN[lvl(r.pr*r.cr)],r.resp,fdate(r.plazo),r.est])}
+ return L.map(l=>l.map(q).join(';')).join('\r\n');
+}
+
+/* ---------- Navegación ---------- */
+function route(){
+ const v=location.hash==='#miper'?'miper':location.hash==='#rf'?'rf':'mapa';
+ for(const t of ['mapa','miper','rf']){$('#v-'+t).hidden=t!==v;$('#tab-'+t).setAttribute('aria-selected',t===v)}
+}
+function goAct(aid){ui.act=aid;ui.task='';$('#mact').value=aid;ui.cell=null;location.hash='miper';route();renderMiper();scrollTo({top:0})}
+function goMiper(tid){ui.task=tid||'';if(tid&&IDX[tid]){ui.act=IDX[tid].a.id;$('#mact').value=ui.act}ui.cell=null;if(location.hash!=='#miper')location.hash='miper';else route();renderMiper();scrollTo({top:0})}
+
+/* ---------- Eventos ---------- */
+addEventListener('hashchange',route);
+document.addEventListener('click',e=>{
+ const vm=e.target.closest('[data-vm]');if(vm){goAct(vm.dataset.vm);return}
+ const tk=e.target.closest('.tk');if(tk){const id=tk.dataset.k;rowsOf(id).length?goMiper(id):openRow(null,id);return}
+ const tr=e.target.closest('tr[data-a]');if(tr&&!e.target.closest('button')){openAct(tr.dataset.a);return}
+ const t=e.target.closest('button,tr[data-r],[data-close]');if(!t)return;
+ if(t.matches('[data-close]')){t.closest('dialog').close();return}
+ if(t.id==='b-clear'){ui.q='';ui.pl='';ui.per='';ui.tp='';$('#q').value='';$('#ftp').value='';renderMapa();return}
+ if(t.id==='b-nact'){openAct(null);return}
+ if(t.id==='b-paste'){$('#p-txt').value='';preview();$('#dpaste').showModal();setTimeout(()=>$('#p-txt').focus(),50);return}
+ if(t.id==='b-mcopy'){navigator.clipboard.writeText(mapaTSV()).then(()=>toast('Tabla copiada: péguela en Excel.'),()=>toast('No se pudo copiar en este navegador.'));return}
+ if(t.id==='b-nrow'){openRow(null,null);return}
+ if(t.dataset.vrf){goRf(t.dataset.vrf);return}
+ if(t.id==='b-rcopy'){navigator.clipboard.writeText(rfTSV()).then(()=>toast('Tabla copiada: péguela en Excel.'),()=>toast('No se pudo copiar en este navegador.'));return}
+ if(t.id==='b-rdl'){saveFile('Riesgos de fatalidad.csv','\ufeff'+rfTSV().split('\n').map(l=>l.split('\t').map(v=>/^".*"$/s.test(v)?v:/[;"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join(';')).join('\r\n'));return}
+ if(t.dataset.pc){const [p,c]=t.dataset.pc.split(',').map(Number);ui.cell=ui.cell&&ui.cell[0]===p&&ui.cell[1]===c?null:[p,c];renderMiper();return}
+ if(t.dataset.m){ui.mode=t.dataset.m;ui.cell=null;$$('#seg button').forEach(b=>b.setAttribute('aria-pressed',b===t));renderMiper();return}
+ if(t.dataset.clr){ui[t.dataset.clr]=t.dataset.clr==='cell'?null:'';renderMiper();return}
+ if(t.dataset.r){openRow(t.dataset.r);return}
+ if(t.id==='b-copy'){navigator.clipboard.writeText(toCSV().replace(/;/g,'\t')).then(()=>toast('Tabla copiada: péguela en Excel o Google Sheets.'),()=>toast('No se pudo copiar en este navegador.'));return}
+ if(t.id==='b-csv'){saveFile('MIPER '+today()+'.csv','\ufeff'+toCSV());return}
+ if(t.id==='b-mdl'){saveFile('Mapa de procesos '+today()+'.csv','\ufeff'+mapaCSV());return}
+ if(t.id==='b-off'){saveFile('Mapa de procesos y MIPER.html',buildDoc());return}
+ if(t.id==='f-del'&&ui.editRow){state.miper=state.miper.filter(r=>r!==ui.editRow);$('#dform').close();commit('Registro eliminado.');return}
+ if(t.id==='a-del'&&ui.editAct){const {p,a}=ui.editAct;
+  if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar eliminación';return}
+  const ids=new Set(a.k.map(k=>k.id));p.a=p.a.filter(x=>x!==a);state.procesos=state.procesos.filter(x=>x.a.length);state.miper=state.miper.filter(r=>!ids.has(r.t));
+  $('#dact').close();commit('Actividad eliminada.');return}
+});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.matches('tr[data-r]'))openRow(e.target.dataset.r);else if(e.target.matches('tr[data-a]'))openAct(e.target.dataset.a)});
+$('#q').addEventListener('input',e=>{ui.q=e.target.value;renderMapa()});
+$('#fpl').addEventListener('change',e=>{ui.pl=e.target.value;renderMapa()});
+$('#fper').addEventListener('change',e=>{ui.per=e.target.value;renderMapa()});
+$('#ftp').addEventListener('change',e=>{ui.tp=e.target.value;renderMapa()});
+$('#mq').addEventListener('input',e=>{ui.mq=e.target.value;renderMiper()});
+for(const id of ['#mproc','#mlv','#mest'])$(id).addEventListener('change',renderMiper);
+$('#mact').addEventListener('change',e=>{ui.act=e.target.value;if(ui.task&&IDX[ui.task]?.a.id!==ui.act)ui.task='';renderMiper()});
+$('#f-proc').addEventListener('change',()=>cascade($('#f-proc').value));
+$('#f-act').addEventListener('change',()=>cascade($('#f-proc').value,$('#f-act').value));
+for(const id of ['#f-p','#f-c','#f-pr','#f-cr'])$(id).addEventListener('change',calc);
+$('#p-txt').addEventListener('input',preview);
+$('#rq').addEventListener('input',e=>{ui.rq=e.target.value;renderRf()});
+$('#rtp').addEventListener('change',e=>{ui.rtp=e.target.value;renderRf()});
+$('#rpres').addEventListener('change',e=>{ui.rpres=e.target.value;renderRf()});
+$('#f-rf').addEventListener('change',()=>rfForm([]));
+$('#fp').addEventListener('submit',e=>{e.preventDefault();const L=preview();if(!L.length)return;
+ importActs(L,$('#p-mode').value==='rep');$('#dpaste').close();commit(`Se importaron ${L.length} actividades y ${L.reduce((s,a)=>s+a.k.length,0)} tareas.`)});
+$('#fa').addEventListener('submit',e=>{
+ e.preventDefault();
+ const num=$('#a-num').value.trim(),pl=cap($('#a-pl').value.trim())||'Sin planta';
+ const dup=ACTS.find(x=>x.a.num===num&&x!==ui.editAct);if(dup){toast('Ya existe la actividad N° '+num+'.');return}
+ const ks=parseTasks($('#a-tk').value,num);
+ const ed=ui.editAct,p=getProc(pl);let a=ed?.a;
+ if(!a){a={id:uid('A'),k:[]};p.a.push(a)}else if(ed.p!==p){ed.p.a=ed.p.a.filter(x=>x!==a);p.a.push(a)}
+ const old=new Map(a.k.map(k=>[k.c,k.id]));
+ Object.assign(a,{num,n:$('#a-nom').value.trim().replace(/\s+/g,' '),pers:splitPers($('#a-pers').value),k:ks.map(k=>({id:old.get(k.c)||uid('T'),...k}))});
+ state.procesos=state.procesos.filter(x=>x.a.length);
+ $('#dact').close();commit(ed?'Actividad actualizada.':'Actividad agregada.');
+});
+$('#fm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const tid=$('#f-task').value;if(!tid){toast('Seleccione una tarea.');return}
+ const v={t:tid};for(const k of ['pel','rie','jer','med','resp','plazo','est'])v[k]=$('#f-'+k).value.trim();
+ for(const k of ['p','c','pr','cr'])v[k]=+$('#f-'+k).value;
+ v.rf=$('#f-rf').value;v.cc=v.rf?$$('#f-cc input:checked').map(i=>i.value):[];
+ if(v.pr*v.cr>v.p*v.c){toast('El riesgo residual no puede ser mayor que el inicial.');return}
+ const ed=ui.editRow;if(ed)Object.assign(ed,v);else state.miper.push({id:uid('M'),...v});
+ $('#dform').close();commit(ed?'Peligro actualizado.':'Peligro agregado a la MIPER.');
+});
+$('#dform').addEventListener('close',()=>{ui.editRow=null});
+$('#dact').addEventListener('close',()=>{ui.editAct=null});
+addEventListener('claude:export',e=>{
+ const rows=[];for(const {p,a} of ACTS)for(const k of a.k)rows.push({'N°':a.num,'Actividad':a.n,'Código':k.c,'Tarea':k.n,'R/NR':k.tipo,'Personal asociado':persOf(a).join(', '),'Planta':p.n});
+ e.detail.setRows('#tt',rows);
+ e.detail.setRows('#rt',RF.flatMap(r=>r.k.map(([c,t])=>({'RF':r.c,'Riesgo de fatalidad':r.n,'Evento top':r.ev,'Energía':r.en,'Código':c,'Control crítico':t}))));
+ e.detail.setRows('#mt',state.miper.filter(r=>IDX[r.t]).map(r=>{const x=IDX[r.t];return {'Actividad':x.a.num+' '+x.a.n,'Tarea':x.k.c+' '+x.k.n,'Peligro':r.pel,'Riesgo':r.rie,'RF':rfName(r.rf),'Controles verificados':(r.cc||[]).map(c=>r.rf+'-'+c).join(', '),'MR inicial':`${r.p*r.c} ${LVN[lvl(r.p*r.c)]}`,'Jerarquía':r.jer,'Medidas':r.med,'MR residual':`${r.pr*r.cr} ${LVN[lvl(r.pr*r.cr)]}`,'Responsable':r.resp,'Plazo':fdate(r.plazo),'Estado':r.est}}));
+});
+
+/* ---------- Inicio ---------- */
+function start(d){
+ if(d&&d.dirty&&d.state){state=d.state;dirty=true}
+ if(OFF){try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x&&x.procesos&&(x.upd||'')>=(state.upd||''))state=x}catch(e){}}
+ index();route();renderAll();syncUI();
+ window.claude?.hot?.snapshot?.(()=>({state,dirty}));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+Promise.resolve(window.claude?.use?.('artifact')).then(a=>{art=a||null;syncUI();if(art&&dirty&&!readOnly){clearTimeout(pubT);pubT=setTimeout(publish,700)}}).catch(()=>syncUI());
+Promise.resolve(window.claude?.use?.('downloads')).then(d=>{dl=d||null;if(!dl&&!OFF)for(const id of ['#b-csv','#b-mdl','#b-off','#b-rdl'])$(id).hidden=true}).catch(()=>{});
+setTimeout(()=>{if(!art)syncUI()},4000);
+}
+</script>
+</body>
+</html>
