@@ -219,7 +219,7 @@ footer{border-top:1px solid var(--line);padding-block:20px;font-size:13px;color:
  <section id="v-miper" role="tabpanel" hidden>
   <div class="bar">
    <h2>Matriz de identificación de peligros y evaluación de riesgos</h2>
-   <button class="btn" id="b-csv" type="button">Descargar Excel</button>
+   <button class="btn" id="b-csv" type="button">Descargar PDF</button>
    <button class="btn" id="b-copy" type="button">Copiar tabla</button>
    <button class="btn pri" id="b-nrow" type="button">+ Nuevo peligro</button>
   </div>
@@ -695,7 +695,7 @@ function renderAll(){
 function mapaCSV(){return mapaTSV().split('\n').map(l=>l.split('\t').map(v=>/^".*"$/s.test(v)?v:/[;"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join(';')).join('\r\n')}
 function saveFile(name,data){
  if(dl){dl.save({filename:name,data}).then(()=>toast('Archivo descargado: '+name),er=>{if(er?.code!=='declined')toast('No se pudo descargar ('+(er?.code||'error')+').')});return}
- if(OFF){const u=URL.createObjectURL(new Blob([data],{type:name.endsWith('.html')?'text/html':'text/csv'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Archivo descargado: '+name);return}
+ if(OFF){const ext=name.split('.').pop(),u=URL.createObjectURL(new Blob([data],{type:{html:'text/html',csv:'text/csv',pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}[ext]||'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Archivo descargado: '+name);return}
  toast('Las descargas no están disponibles en esta vista.');
 }
 function toCSV(){
@@ -706,6 +706,168 @@ function toCSV(){
   if(!rs.length)L.push([...b,'','','','','','','','','','','','','','','','','','','']);
   for(const r of rs)L.push([...b,r.pel,r.rie,rfName(r.rf),RFI[r.rf]?.ev||'',RFI[r.rf]?.en||'',(r.cc||[]).map(c=>r.rf+'-'+c).join(', '),r.p,r.c,r.p*r.c,LVN[lvl(r.p*r.c)],r.jer,r.med,r.pr,r.cr,r.pr*r.cr,LVN[lvl(r.pr*r.cr)],r.resp,fdate(r.plazo),r.est])}
  return L.map(l=>l.map(q).join(';')).join('\r\n');
+}
+
+/* ---------- Exportar: Excel (.xlsx) y PDF, sin librerías ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files){
+ const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ const u16=v=>[v&255,(v>>>8)&255],u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+ for(const f of files){const n=enc.encode(f.n),d=typeof f.d==='string'?enc.encode(f.d):f.d,c=crc32(d);
+  const h=[0x50,0x4b,3,4,...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0)];
+  parts.push(new Uint8Array(h),n,d);
+  cen.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x800),...u16(0),...u16(0),...u16(0x21),...u32(c),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),n);
+  off+=h.length+n.length+d.length}
+ const cs=cen.reduce((s,x)=>s+x.length,0);
+ const all=[...parts,...cen,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cs),...u32(off),0,0])];
+ const out=new Uint8Array(all.reduce((s,x)=>s+x.length,0));let p=0;for(const x of all){out.set(x,p);p+=x.length}return out;
+}
+/* Estilos: 0 normal · 1 encabezado · 2 texto · 3 centrado · 4 título · 5 subtítulo · 6-9 niveles 1-4 · 10 banda actividad · 11 CCP */
+const XSTY=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="5"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><i/><sz val="9"/><color rgb="FF5B6168"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="9"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF16181B"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E9E5B"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8B400"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEF7D1A"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD7263D"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4F5F6"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFD200"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFC8CCD1"/></left><right style="thin"><color rgb="FFC8CCD1"/></right><top style="thin"><color rgb="FFC8CCD1"/></top><bottom style="thin"><color rgb="FFC8CCD1"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12"><xf xfId="0" borderId="0" fillId="0" fontId="0" numFmtId="0"/><xf xfId="0" numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf xfId="0" fillId="0" fontId="0" numFmtId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf xfId="0" fillId="0" fontId="0" numFmtId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top" wrapText="1"/></xf><xf xfId="0" borderId="0" fillId="0" numFmtId="0" fontId="2" applyFont="1"/><xf xfId="0" borderId="0" fillId="0" numFmtId="0" fontId="3" applyFont="1"/><xf xfId="0" numFmtId="0" fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf xfId="0" numFmtId="0" fontId="4" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf xfId="0" numFmtId="0" fontId="1" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf xfId="0" numFmtId="0" fontId="1" fillId="6" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf><xf xfId="0" numFmtId="0" fontId="4" fillId="7" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf xfId="0" numFmtId="0" fontId="4" fillId="8" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+const xcol=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-1-m)/26}return s};
+const xesc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
+/* sheets: [{name, widths:[..], rows:[[{v,s}|v]], merges:['A3:A5'], head:filaEncabezado}] */
+function xlsx(sheets){
+ const sh=sheets.map((S,si)=>{
+  const rows=S.rows.map((r,ri)=>`<row r="${ri+1}"${S.hts?.[ri]?` ht="${S.hts[ri]}" customHeight="1"`:''}>`+r.map((c,ci)=>{if(c==null||c==='')return '';const o=typeof c==='object'?c:{v:c};const ref=xcol(ci)+(ri+1),s=o.s?` s="${o.s}"`:'';
+   if(o.v==null||o.v==='')return `<c r="${ref}"${s}/>`;
+   return typeof o.v==='number'?`<c r="${ref}"${s}><v>${o.v}</v></c>`:`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xesc(o.v)}</t></is></c>`}).join('')+'</row>').join('');
+  const fz=S.head!=null?`<sheetViews><sheetView workbookViewId="0"><pane ySplit="${S.head+1}" topLeftCell="A${S.head+2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`:'';
+  const af=S.head!=null&&S.filter?`<autoFilter ref="A${S.head+1}:${xcol(S.widths.length-1)}${S.rows.length}"/>`:'';
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${fz}<cols>${S.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>${af}${S.merges?.length?`<mergeCells count="${S.merges.length}">${S.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:''}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" paperSize="9" fitToHeight="0"/></worksheet>`});
+ const sname=n=>xesc(n.replace(/[\\/?*[\]:]/g,' ').slice(0,31));
+ const defs=sheets.map((S,i)=>S.head!=null&&S.filter?`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${sname(S.name).replace(/'/g,"''")}'!$A$${S.head+1}:$${xcol(S.widths.length-1)}$${S.rows.length}</definedName>`:'').join('');
+ return zipStore([
+  {n:'[Content_Types].xml',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+  {n:'_rels/.rels',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+  {n:'xl/workbook.xml',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((S,i)=>`<sheet name="${sname(S.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${defs?`<definedNames>${defs}</definedNames>`:''}</workbook>`},
+  {n:'xl/_rels/workbook.xml.rels',d:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+  {n:'xl/styles.xml',d:XSTY},
+  ...sh.map((d,i)=>({n:`xl/worksheets/sheet${i+1}.xml`,d}))
+ ]);
+}
+function mapaXLSX(){
+ const plantas=[...new Set(ACTS.map(x=>x.p.n))].join(', ');
+ const rows=[[{v:'Mapa de procesos'+(plantas?' · Planta '+plantas:''),s:4}],[{v:'Actividades, tareas y personal asociado · Emitido '+fdate(today()),s:5}],[],['N°','Actividad','Código','Tarea','R/NR','Personal asociado','Planta'].map(v=>({v,s:1}))],merges=[];
+ for(const {p,a} of ACTS){const k=a.k.length?a.k:[{c:'',n:'',tipo:''}],r0=rows.length+1;
+  k.forEach((t,i)=>rows.push([{v:i?'':a.num,s:3},{v:i?'':a.n,s:2},{v:t.c,s:3},{v:t.n,s:2},{v:t.tipo,s:3},{v:i?'':persOf(a).join('\n'),s:2},{v:i?'':p.n,s:2}]));
+  if(k.length>1)for(const c of [0,1,5,6])merges.push(xcol(c)+r0+':'+xcol(c)+(r0+k.length-1))}
+ return xlsx([{name:'Mapa de procesos',widths:[7,42,10,58,7,30,16],rows,merges,head:3,filter:true,hts:{3:20}}]);
+}
+function rfXLSX(){
+ const rows=[[{v:'Riesgos de fatalidad · Controles críticos',s:4}],[{v:'Fuente: Línea Base RF v2 (05-10-2026), estándares SIGO-ECC-003 vigentes',s:5}],[],['RF','Riesgo de fatalidad','Evento top','Energía','Código','Tipo','Control crítico','En MIPER'].map(v=>({v,s:1}))],merges=[];
+ for(const r of RF){const r0=rows.length+1,n=state.miper.filter(m=>m.rf===r.c&&IDX[m.t]).length;
+  r.k.forEach(([c,t],i)=>rows.push([{v:i?'':r.c,s:10},{v:i?'':r.n,s:2},{v:i?'':r.ev,s:2},{v:i?'':r.en,s:2},{v:c,s:c.startsWith('CCP')?11:3},{v:c.startsWith('CCP')?'Preventivo':'Mitigador',s:3},{v:t,s:2},{v:i?'':n,s:3}]));
+  if(r.k.length>1)for(const c of [0,1,2,3,7])merges.push(xcol(c)+r0+':'+xcol(c)+(r0+r.k.length-1))}
+ return xlsx([{name:'Riesgos de fatalidad',widths:[8,30,30,22,9,11,60,9],rows,merges,head:3,filter:true,hts:{3:20}}]);
+}
+
+/* ---------- PDF ---------- */
+const WIN={0x20ac:128,0x201a:130,0x192:131,0x201e:132,0x2026:133,0x2020:134,0x2021:135,0x2c6:136,0x2030:137,0x160:138,0x2039:139,0x152:140,0x17d:142,0x2018:145,0x2019:146,0x201c:147,0x201d:148,0x2022:149,0x2013:150,0x2014:151,0x2dc:152,0x2122:153,0x161:154,0x203a:155,0x153:156,0x17e:158,0x178:159};
+const pdfHex=s=>'<'+[...String(s).normalize('NFC')].map(ch=>{const c=ch.codePointAt(0);const b=c>=32&&c<127||c>=160&&c<256?c:WIN[c]||(c===9||c===10?32:63);return b.toString(16).padStart(2,'0')}).join('')+'>';
+let MCTX=null;
+function tw(s,size,bold){
+ if(!MCTX){try{MCTX=document.createElement('canvas').getContext('2d')}catch(e){MCTX=0}}
+ if(!MCTX)return String(s).length*size*(bold?.56:.52);
+ MCTX.font=(bold?'bold ':'')+'100px Helvetica, Arial, "Liberation Sans", sans-serif';return MCTX.measureText(String(s)).width/100*size;
+}
+function wrap(s,size,bold,w){
+ const out=[];for(const para of String(s??'').split('\n')){let line='';
+  for(let word of para.split(/\s+/).filter(Boolean)){
+   while(tw(word,size,bold)>w){let i=word.length-1;while(i>1&&tw(word.slice(0,i),size,bold)>w)i--;if(line){out.push(line);line=''}out.push(word.slice(0,i));word=word.slice(i)}
+   const t=line?line+' '+word:word;if(tw(t,size,bold)<=w)line=t;else{out.push(line);line=word}}
+  out.push(line)}
+ return out.length?out:[''];
+}
+function pdfBuild(pages,W,H){
+ const o=[];const add=s=>(o.push(s),o.length);
+ add('<< /Type /Catalog /Pages 2 0 R >>');add('');
+ add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+ add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+ const kids=[];
+ for(const c of pages){const ci=add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`);kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${ci} 0 R >>`))}
+ o[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+ add(`<< /Title ${pdfHex('MIPER')} /Producer ${pdfHex('Mapa de procesos y MIPER')} >>`);
+ let s='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const off=[];
+ o.forEach((b,i)=>{off.push(s.length);s+=`${i+1} 0 obj\n${b}\nendobj\n`});
+ const x=s.length;s+=`xref\n0 ${o.length+1}\n0000000000 65535 f \n`+off.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('');
+ s+=`trailer\n<< /Size ${o.length+1} /Root 1 0 R /Info ${o.length} 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+ const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;return b;
+}
+const RGB=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255).toFixed(3)).join(' ');
+const LVC=['#9aa0a6','#2e9e5b','#e8b400','#ef7d1a','#d7263d'];
+function miperPDF(){
+ const W=842,H=595,M=26,FS=7,LH=8.6,PAD=3.5;
+ const all=state.miper.filter(r=>IDX[r.t]);
+ const rows=filtered().sort((a,b)=>{const x=IDX[a.t],y=IDX[b.t];return numSort(x.a.num,y.a.num)||codeSort(x.k.c,y.k.c)||(b.p*b.c)-(a.p*a.c)});
+ const cols=[['Tarea',118],['Peligro',96],['Riesgo',84],['Riesgo de fatalidad',86],['Riesgo inicial',50],['Jerarquía',66],['Medidas de control',130],['Riesgo residual',50],['Responsable',62],['Estado',48]];
+ const X=[];let acc=M;for(const [,w] of cols){X.push(acc);acc+=w}const TW=acc-M;
+ const pages=[];let ops=[],y=0;
+ const Y=v=>(H-v).toFixed(2);
+ const rect=(x,y0,w,h,col)=>ops.push(`${RGB(col)} rg ${x.toFixed(2)} ${Y(y0+h)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+ const text=(x,y0,s,size,bold,col='#15171a')=>ops.push(`BT /F${bold?2:1} ${size} Tf ${RGB(col)} rg ${x.toFixed(2)} ${Y(y0)} Td ${pdfHex(s)} Tj ET`);
+ const hline=(y0,x1=M,x2=M+TW,col='#c8ccd1')=>ops.push(`${RGB(col)} RG 0.4 w ${x1.toFixed(2)} ${Y(y0)} m ${x2.toFixed(2)} ${Y(y0)} l S`);
+ const vline=(x,y1,y2,col='#c8ccd1')=>ops.push(`${RGB(col)} RG 0.4 w ${x.toFixed(2)} ${Y(y1)} m ${x.toFixed(2)} ${Y(y2)} l S`);
+ const plantas=[...new Set(ACTS.map(x=>x.p.n))].join(', ');
+ const crit=rows.filter(r=>r.p*r.c>=8).length;
+ const head=first=>{
+  rect(0,0,W,46,'#16181b');for(let i=-2;i<W/14+2;i++)ops.push(`${RGB('#ffd200')} rg ${i*14} ${Y(50)} m ${i*14+7} ${Y(50)} l ${i*14+11} ${Y(46)} l ${i*14+4} ${Y(46)} l f`);
+  text(M,22,'MIPER · Matriz de identificación de peligros y evaluación de riesgos',14,true,'#ffffff');
+  text(M,37,(plantas?'Planta '+plantas+' · ':'')+'MIPER validada por el experto en prevención de riesgos · 19-12-2026',8,false,'#ffd200');
+  const em='Emitido '+fdate(today());text(W-M-tw(em,8),37,em,8,false,'#cfd6de');
+  y=64;
+  if(first){
+   const f=rows.length<all.length?` · Filtro aplicado: ${rows.length} de ${all.length} registros`:'';
+   text(M,y,`${rows.length} peligros evaluados · ${crit} con riesgo inicial importante o intolerable${f}`,8,true);
+   const lg='Magnitud del riesgo MR = Probabilidad (1, 2, 4) × Consecuencia (1, 2, 4)';let lx=M+TW;
+   for(const l of [4,3,2,1]){const t=LVN[l]+(l===1?' 1-2':l===2?' 4':l===3?' 8':' 16');const w=tw(t,6.5,true)+8;lx-=w+3;rect(lx,y-7,w,10,LVC[l]);text(lx+4,y,t,6.5,true,l===2?'#15171a':'#ffffff')}
+   text(lx-tw(lg,6.5)-8,y,lg,6.5,false,'#5b6168');
+   y+=10}
+  rect(M,y,TW,16,'#2d3640');
+  cols.forEach(([n],i)=>text(X[i]+PAD,y+10.5,n,6.8,true,'#ffffff'));y+=16;
+ };
+ const foot=()=>{pages.push(ops);ops=[]};
+ head(true);
+ let lastA=null,zebra=0;
+ const lim=H-M-12;
+ for(const r of rows){
+  const x=IDX[r.t];
+  if(x.a!==lastA){
+   const band=wrap(`N° ${x.a.num} · ${x.a.n}`,7.5,true,TW-2*PAD);const pers=persOf(x.a).join(', ');
+   const pl=pers?wrap('Personal asociado: '+pers,6.5,false,TW-2*PAD):[];
+   const bh=band.length*9+pl.length*8+6;
+   if(y+bh+30>lim){foot();head(false)}
+   rect(M,y,TW,bh,'#ffd200');
+   band.forEach((l,i)=>text(M+PAD,y+9+i*9,l,7.5,true));pl.forEach((l,i)=>text(M+PAD,y+9+band.length*9+i*8-1,l,6.5,false,'#2d3640'));
+   y+=bh;lastA=x.a;zebra=0}
+  const w=i=>cols[i][1]-2*PAD;
+  const cell=[
+   [[x.k.c+' '+x.k.n,true],[x.k.tipo==='NR'?'No rutinaria':x.k.tipo==='R'?'Rutinaria':x.k.tipo,false,'#5b6168']],
+   [[r.pel,true]],[[r.rie,false]],
+   r.rf&&RFI[r.rf]?[[rfName(r.rf),true,'#b0141f'],['Evento top: '+RFI[r.rf].ev,false,'#5b6168'],...(r.cc?.length?[['Controles verificados: '+r.cc.map(c=>r.rf+'-'+c).join(', '),false]]:[])]:[['—',false,'#9aa0a6']],
+   null,[[r.jer,true]],[[r.med,false]],null,
+   [[r.resp,false],...(r.plazo?[[fdate(r.plazo),false,'#5b6168']]:[])],[[r.est,true]]
+  ].map((c,i)=>c&&c.map(([t,b,col])=>({l:wrap(t,FS,b,w(i)),b,col})));
+  const lines=cell.map(c=>c?c.reduce((s,p)=>s+p.l.length,0):3);
+  const rh=Math.max(...lines)*LH+2*PAD+1;
+  if(y+rh>lim){foot();head(false);
+   const band=`N° ${x.a.num} · ${x.a.n} (continuación)`;rect(M,y,TW,13,'#ffd200');text(M+PAD,y+9,band.length>150?band.slice(0,148)+'…':band,7.5,true);y+=13;zebra=0}
+  if(zebra++%2)rect(M,y,TW,rh,'#f4f5f6');
+  cell.forEach((c,i)=>{
+   if(!c){const [p,cc]=i===4?[r.p,r.c]:[r.pr,r.cr],m=p*cc,l=lvl(m),cw=cols[i][1]-2*PAD;
+    rect(X[i]+PAD,y+PAD,cw,13,LVC[l]);const t='MR '+m;text(X[i]+PAD+(cw-tw(t,7.5,true))/2,y+PAD+9.3,t,7.5,true,l===2?'#15171a':'#ffffff');
+    const n=LVN[l];text(X[i]+PAD+(cw-tw(n,6.3,true))/2,y+PAD+21,n,6.3,true);const pc=`P${p} × C${cc}`;text(X[i]+PAD+(cw-tw(pc,6.3))/2,y+PAD+29,pc,6.3,false,'#5b6168');return}
+   let ly=y+PAD+FS;for(const p of c)for(const l of p.l){text(X[i]+PAD,ly,l,FS,p.b,p.col);ly+=LH}
+  });
+  hline(y+rh);for(let i=1;i<X.length;i++)vline(X[i],y,y+rh);vline(M,y,y+rh);vline(M+TW,y,y+rh);
+  y+=rh;
+ }
+ if(!rows.length)text(M,y+14,'No hay registros con los filtros aplicados.',9,false);
+ foot();
+ const N=pages.length;
+ const out=pages.map((p,i)=>{ops=p;hline(H-M+2,M,M+TW,'#ffd200');text(M,H-M+12,'MIPER · '+(plantas?'Planta '+plantas+' · ':'')+'Documento validado 19-12-2026',6.5,false,'#5b6168');const pg=`Página ${i+1} de ${N}`;text(M+TW-tw(pg,6.5),H-M+12,pg,6.5,false,'#5b6168');return ops.join('\n')});
+ return pdfBuild(out,W,H);
 }
 
 /* ---------- Navegación ---------- */
@@ -731,14 +893,14 @@ document.addEventListener('click',e=>{
  if(t.id==='b-nrow'){openRow(null,null);return}
  if(t.dataset.vrf){goRf(t.dataset.vrf);return}
  if(t.id==='b-rcopy'){navigator.clipboard.writeText(rfTSV()).then(()=>toast('Tabla copiada: péguela en Excel.'),()=>toast('No se pudo copiar en este navegador.'));return}
- if(t.id==='b-rdl'){saveFile('Riesgos de fatalidad.csv','\ufeff'+rfTSV().split('\n').map(l=>l.split('\t').map(v=>/^".*"$/s.test(v)?v:/[;"]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v).join(';')).join('\r\n'));return}
+ if(t.id==='b-rdl'){saveFile('Riesgos de fatalidad.xlsx',rfXLSX());return}
  if(t.dataset.pc){const [p,c]=t.dataset.pc.split(',').map(Number);ui.cell=ui.cell&&ui.cell[0]===p&&ui.cell[1]===c?null:[p,c];renderMiper();return}
  if(t.dataset.m){ui.mode=t.dataset.m;ui.cell=null;$$('#seg button').forEach(b=>b.setAttribute('aria-pressed',b===t));renderMiper();return}
  if(t.dataset.clr){ui[t.dataset.clr]=t.dataset.clr==='cell'?null:'';renderMiper();return}
  if(t.dataset.r){openRow(t.dataset.r);return}
  if(t.id==='b-copy'){navigator.clipboard.writeText(toCSV().replace(/;/g,'\t')).then(()=>toast('Tabla copiada: péguela en Excel o Google Sheets.'),()=>toast('No se pudo copiar en este navegador.'));return}
- if(t.id==='b-csv'){saveFile('MIPER '+today()+'.csv','\ufeff'+toCSV());return}
- if(t.id==='b-mdl'){saveFile('Mapa de procesos '+today()+'.csv','\ufeff'+mapaCSV());return}
+ if(t.id==='b-csv'){try{saveFile('MIPER '+fdate(today())+'.pdf',miperPDF())}catch(er){console.error(er);toast('No se pudo generar el PDF.')}return}
+ if(t.id==='b-mdl'){saveFile('Mapa de procesos '+fdate(today())+'.xlsx',mapaXLSX());return}
  if(t.id==='b-off'){saveFile('Mapa de procesos y MIPER.html',buildDoc());return}
  if(t.id==='f-del'&&ui.editRow){state.miper=state.miper.filter(r=>r!==ui.editRow);$('#dform').close();commit('Registro eliminado.');return}
  if(t.id==='a-del'&&ui.editAct){const {p,a}=ui.editAct;
